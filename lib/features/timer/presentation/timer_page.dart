@@ -141,26 +141,7 @@ class TimerPage extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 32),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 40),
-                child: ref.watch(todayStatsProvider).when(
-                  data: (stats) {
-                    final count = stats['count'] ?? 0;
-                    final totalSeconds = stats['durationSeconds'] ?? 0;
-                    final minutes = totalSeconds ~/ 60;
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _buildStatItem('今日', '$count', context),
-                        const SizedBox(width: 40),
-                        _buildStatItem('专注时长', '${minutes}m', context),
-                      ],
-                    );
-                  },
-                  loading: () => const CircularProgressIndicator(),
-                  error: (err, stack) => const Text('Failed to load stats'),
-                ),
-              ),
+              // 移除今日统计数据，保持首页极简
               const SizedBox(height: 24),
               // Tomato Wrap Stream
               Padding(
@@ -245,30 +226,6 @@ class TimerPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildStatItem(String label, String value, BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            color: Theme.of(context).textTheme.displayLarge?.color,
-            fontSize: 24, // Slightly larger
-            fontWeight: FontWeight.w800, // Make it punchy
-            letterSpacing: -0.5,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          style: TextStyle(
-            color: Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.8),
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 class TimeWheelDisplay extends ConsumerStatefulWidget {
