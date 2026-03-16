@@ -244,7 +244,6 @@ class _TasksPageState extends ConsumerState<TasksPage> {
               fontSize: 14,
             ),
           ),
-          trailing: Icon(Icons.edit_outlined, size: 18, color: Colors.grey.withValues(alpha: 0.5)),
         ),
       ),
     );
