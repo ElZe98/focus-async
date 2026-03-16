@@ -271,7 +271,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
         if (isWide) {
           setState(() => _editingTask = task);
         } else {
-          _showEditBottomSheet(task);
+          _showEditBottomSheet(task.id);
         }
       },
       borderRadius: BorderRadius.circular(12),
@@ -290,6 +290,11 @@ class _TasksPageState extends ConsumerState<TasksPage> {
             onChanged: (_) => ref.read(taskListProvider.notifier).toggleTaskStatus(task.id),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
           ),
+          trailing: task.priority > 0 ? Icon(
+            task.priority == 2 ? Icons.star : Icons.priority_high,
+            size: 16,
+            color: Colors.orange.withValues(alpha: 0.6),
+          ) : null,
           title: Text(
             task.title,
             style: TextStyle(
@@ -303,7 +308,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
     );
   }
 
-  void _showEditBottomSheet(TaskModel task) {
+  void _showEditBottomSheet(String taskId) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -312,14 +317,14 @@ class _TasksPageState extends ConsumerState<TasksPage> {
         padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
         child: Container(
           decoration: const BoxDecoration(
-            color: Color(0xFFFAFAFA), // 切换为更纯净的冷白色
+            color: Color(0xFFFAFAFA),
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: TaskEditPanel(
-            task: task,
+            taskId: taskId,
             onClose: () => Navigator.pop(context),
             onSave: (title) {
-              ref.read(taskListProvider.notifier).updateTaskTitle(task.id, title);
+              ref.read(taskListProvider.notifier).updateTaskTitle(taskId, title);
               Navigator.pop(context);
             },
           ),
@@ -330,7 +335,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
 
   Widget _buildEditPanel(TaskModel task) {
     return TaskEditPanel(
-      task: task,
+      taskId: task.id,
       onClose: () => setState(() => _editingTask = null),
       onSave: (title) {
         ref.read(taskListProvider.notifier).updateTaskTitle(task.id, title);
@@ -350,13 +355,13 @@ class _TasksPageState extends ConsumerState<TasksPage> {
 }
 
 class TaskEditPanel extends ConsumerStatefulWidget {
-  final TaskModel task;
+  final String taskId;
   final VoidCallback onClose;
   final Function(String) onSave;
 
   const TaskEditPanel({
     super.key,
-    required this.task,
+    required this.taskId,
     required this.onClose,
     required this.onSave,
   });
@@ -371,7 +376,9 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
   @override
   void initState() {
     super.initState();
-    _titleController = TextEditingController(text: widget.task.title);
+    // Initial content setup, will be reactive later
+    final task = ref.read(taskListProvider).firstWhere((t) => t.id == widget.taskId);
+    _titleController = TextEditingController(text: task.title);
   }
 
   @override
@@ -382,6 +389,12 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final task = ref.watch(taskProvider(widget.taskId));
+    
+    if (task == null) {
+      return const Center(child: Text('任务不存在'));
+    }
+
     return Container(
       padding: const EdgeInsets.all(32),
       child: Column(
@@ -419,12 +432,12 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
           const SizedBox(height: 24),
           const Text('优先级', style: TextStyle(color: Colors.grey, fontSize: 13)),
           const SizedBox(height: 12),
-          _buildPrioritySelector(widget.task),
+          _buildPrioritySelector(task),
           
           const SizedBox(height: 32),
           const Text('标签 (Tagging)', style: TextStyle(color: Colors.grey, fontSize: 13)),
           const SizedBox(height: 12),
-          _buildTagSelector(widget.task.id),
+          _buildTagSelector(task.id),
           
           const SizedBox(height: 48), // 代替 Spacer，避免在 ScrollView 中崩溃
           Row(

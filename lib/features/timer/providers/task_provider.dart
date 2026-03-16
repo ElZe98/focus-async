@@ -14,6 +14,11 @@ final trashListProvider = FutureProvider<List<TaskModel>>((ref) async {
   return await repo.getDeletedTasks();
 });
 
+final taskProvider = Provider.family<TaskModel?, String>((ref, id) {
+  final tasks = ref.watch(taskListProvider);
+  return tasks.cast<TaskModel?>().firstWhere((t) => t?.id == id, orElse: () => null);
+});
+
 class TaskListNotifier extends Notifier<List<TaskModel>> {
   late TaskRepository _repository;
 
