@@ -607,6 +607,28 @@ class _HabitCard extends ConsumerWidget {
                       ),
                     ],
                   ),
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: IconButton(
+                      icon: const Icon(Icons.edit_outlined, size: 16, color: Colors.grey),
+                      onPressed: () {
+                        if (isWide) {
+                          // 宽屏模式下侧边栏编辑逻辑
+                          final tasksPageState = context.findAncestorStateOfType<TasksPageState>();
+                          tasksPageState?.setState(() {
+                            tasksPageState._editingTask = null;
+                            tasksPageState._isAddingHabit = true;
+                            tasksPageState._editingHabitId = habit.id;
+                          });
+                        } else {
+                          // 窄屏模式下底栏编辑逻辑
+                          final tasksPageState = context.findAncestorStateOfType<TasksPageState>();
+                          tasksPageState?._showHabitEditBottomSheet(habitId: habit.id);
+                        }
+                      },
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -930,6 +952,18 @@ class _HabitEditPanelState extends ConsumerState<HabitEditPanel> {
             const Text('本周期目标达标后，将不在列表中显示', style: TextStyle(color: Colors.grey, fontSize: 11)),
             
             const SizedBox(height: 48),
+            if (widget.habitId != null) ...[
+              SizedBox(
+                width: double.infinity,
+                child: TextButton.icon(
+                  onPressed: _deleteHabit,
+                  icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
+                  label: const Text('删除此习惯', style: TextStyle(color: Colors.red)),
+                  style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12)),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             Row(
               children: [
                 Expanded(
@@ -1038,7 +1072,16 @@ class _HabitEditPanelState extends ConsumerState<HabitEditPanel> {
         );
         debugPrint('FocusSync: addHabit finished');
       } else {
-        // TODO: Implement updateHabit if needed
+        debugPrint('FocusSync: Calling updateHabit for ${widget.habitId}');
+        final habit = ref.read(habitListProvider).firstWhere((h) => h.id == widget.habitId);
+        await ref.read(habitListProvider.notifier).updateHabit(habit.copyWith(
+          name: name,
+          defaultDuration: mins * 60,
+          goalCountPerDay: goal,
+          frequencyType: _freqType,
+          autoHideOnDone: _autoHide,
+        ));
+        debugPrint('FocusSync: updateHabit finished');
       }
       
       if (mounted) {
