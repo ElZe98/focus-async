@@ -184,14 +184,20 @@ class _TasksPageState extends ConsumerState<TasksPage> {
                 margin: const EdgeInsets.only(right: 8, top: 4, bottom: 8),
                 decoration: BoxDecoration(
                   color: isSelected 
-                      ? Colors.white.withValues(alpha: 0.95) 
-                      : Colors.white.withValues(alpha: 0.6),
+                      ? Colors.white 
+                      : Colors.white.withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: isSelected ? _parseColor(tag.color).withValues(alpha: 0.3) : Colors.transparent,
+                    width: 1.5,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
+                      color: isSelected 
+                          ? _parseColor(tag.color).withValues(alpha: 0.15) 
+                          : Colors.black.withValues(alpha: 0.04),
+                      blurRadius: isSelected ? 12 : 8,
+                      offset: Offset(0, isSelected ? 4 : 2),
                     ),
                   ],
                 ),
