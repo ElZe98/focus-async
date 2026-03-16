@@ -1,4 +1,4 @@
-package com.example.focus_sync
+package com.example.rythmo
 
 import io.flutter.embedding.android.FlutterActivity
 
