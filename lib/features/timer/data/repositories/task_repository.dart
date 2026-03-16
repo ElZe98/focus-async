@@ -53,7 +53,7 @@ class TaskRepository {
     final maps = await db.query(
       'tasks',
       where: 'is_deleted = 0',
-      orderBy: 'updated_at DESC',
+      orderBy: 'priority DESC, updated_at DESC',
     );
     return maps.map((map) => TaskModel.fromMap(map)).toList();
   }
