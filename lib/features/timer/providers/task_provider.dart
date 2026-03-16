@@ -65,6 +65,18 @@ class TaskListNotifier extends Notifier<List<TaskModel>> {
     }
   }
 
+  Future<void> updateTaskDetails(String id, String newTitle, String? newNotes) async {
+    final task = await _repository.getTaskById(id);
+    if (task != null) {
+      await _repository.updateTask(task.copyWith(
+        title: newTitle,
+        notes: newNotes,
+      ));
+      await refresh();
+      ref.read(syncProvider).sync(force: true);
+    }
+  }
+
   Future<void> updateTaskPriority(String id, int priority) async {
     final task = await _repository.getTaskById(id);
     if (task != null) {

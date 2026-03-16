@@ -366,8 +366,8 @@ class _TasksPageState extends ConsumerState<TasksPage> {
           child: TaskEditPanel(
             taskId: taskId,
             onClose: () => Navigator.pop(context),
-            onSave: (title) {
-              ref.read(taskListProvider.notifier).updateTaskTitle(taskId, title);
+            onSave: (title, notes) {
+              ref.read(taskListProvider.notifier).updateTaskDetails(taskId, title, notes);
               Navigator.pop(context);
             },
           ),
@@ -380,8 +380,8 @@ class _TasksPageState extends ConsumerState<TasksPage> {
     return TaskEditPanel(
       taskId: task.id,
       onClose: () => setState(() => _editingTask = null),
-      onSave: (title) {
-        ref.read(taskListProvider.notifier).updateTaskTitle(task.id, title);
+      onSave: (title, notes) {
+        ref.read(taskListProvider.notifier).updateTaskDetails(task.id, title, notes);
         setState(() => _editingTask = null);
       },
     );
@@ -651,7 +651,7 @@ class _HabitCard extends ConsumerWidget {
 class TaskEditPanel extends ConsumerStatefulWidget {
   final String taskId;
   final VoidCallback onClose;
-  final Function(String) onSave;
+  final Function(String title, String? notes) onSave;
 
   const TaskEditPanel({
     super.key,
@@ -666,6 +666,7 @@ class TaskEditPanel extends ConsumerStatefulWidget {
 
 class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
   late TextEditingController _titleController;
+  late TextEditingController _notesController;
 
   @override
   void initState() {
@@ -673,11 +674,13 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
     // Initial content setup, will be reactive later
     final task = ref.read(taskListProvider).firstWhere((t) => t.id == widget.taskId);
     _titleController = TextEditingController(text: task.title);
+    _notesController = TextEditingController(text: task.notes);
   }
 
   @override
   void dispose() {
     _titleController.dispose();
+    _notesController.dispose();
     super.dispose();
   }
 
@@ -720,7 +723,29 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
                   hintText: '输入任务名称...',
                 ),
                 style: const TextStyle(fontSize: 14),
-                onSubmitted: (_) => widget.onSave(_titleController.text),
+                onSubmitted: (_) => widget.onSave(_titleController.text, _notesController.text),
+              ),
+            ),
+            
+            const SizedBox(height: 24),
+            const Text('备注 (Notes)', style: TextStyle(color: Colors.grey, fontSize: 13)),
+            const SizedBox(height: 8),
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.grey.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: TextField(
+                controller: _notesController,
+                maxLines: 5,
+                minLines: 3,
+                decoration: const InputDecoration(
+                  border: InputBorder.none, 
+                  contentPadding: EdgeInsets.all(12),
+                  hintText: '添加任务详细说明...',
+                  hintStyle: TextStyle(fontSize: 13, color: Colors.grey),
+                ),
+                style: const TextStyle(fontSize: 13),
               ),
             ),
             
@@ -753,7 +778,7 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
                   child: ElevatedButton(
                     onPressed: () {
                       if (_titleController.text.isNotEmpty) {
-                        widget.onSave(_titleController.text);
+                        widget.onSave(_titleController.text, _notesController.text);
                       }
                     },
                     style: ElevatedButton.styleFrom(

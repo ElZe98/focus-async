@@ -25,7 +25,7 @@ class DatabaseHelper {
       return await databaseFactory.openDatabase(
         path,
         options: OpenDatabaseOptions(
-          version: 9,
+          version: 10,
           onCreate: _createDB,
           onUpgrade: _onUpgrade,
         ),
@@ -37,7 +37,7 @@ class DatabaseHelper {
 
       return await openDatabase(
         path,
-        version: 9,
+        version: 10,
         onCreate: _createDB,
         onUpgrade: _onUpgrade,
       );
@@ -289,6 +289,16 @@ CREATE TABLE IF NOT EXISTS habit_logs (
         print('FocusSync: Database upgraded to V9 (habit_id added)');
       } catch (e) {
         print('FocusSync: V9 migration warning (might already exist): $e');
+      }
+    }
+
+    if (oldVersion < 10) {
+      // Version 10: 任务表增加备注功能
+      try {
+        await db.execute('ALTER TABLE tasks ADD COLUMN notes TEXT');
+        print('FocusSync: Database upgraded to V10 (notes added to tasks)');
+      } catch (e) {
+        print('FocusSync: V10 migration warning: $e');
       }
     }
   }

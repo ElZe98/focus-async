@@ -3,6 +3,7 @@ class TaskModel {
   final String title;
   final String status;
   final int priority;
+  final String? notes; // 新增：任务备注
   final String syncStatus; // pending, synced
   final bool isDeleted;
   final DateTime createdAt;
@@ -13,6 +14,7 @@ class TaskModel {
     required this.title,
     this.status = 'todo',
     this.priority = 0,
+    this.notes,
     this.syncStatus = 'pending',
     this.isDeleted = false,
     required this.createdAt,
@@ -25,6 +27,7 @@ class TaskModel {
       'title': title,
       'status': status,
       'priority': priority,
+      'notes': notes,
       'sync_status': syncStatus,
       'is_deleted': isDeleted ? 1 : 0,
       'created_at': createdAt.millisecondsSinceEpoch,
@@ -38,6 +41,7 @@ class TaskModel {
       title: map['title'] as String,
       status: map['status'] as String? ?? 'todo',
       priority: map['priority'] as int? ?? 0,
+      notes: map['notes'] as String?,
       syncStatus: map['sync_status'] as String? ?? 'synced',
       isDeleted: (map['is_deleted'] as int? ?? 0) == 1,
       createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
@@ -50,6 +54,7 @@ class TaskModel {
     String? title,
     String? status,
     int? priority,
+    String? notes,
     String? syncStatus,
     bool? isDeleted,
     DateTime? createdAt,
@@ -60,6 +65,7 @@ class TaskModel {
       title: title ?? this.title,
       status: status ?? this.status,
       priority: priority ?? this.priority,
+      notes: notes ?? this.notes,
       syncStatus: syncStatus ?? this.syncStatus,
       isDeleted: isDeleted ?? this.isDeleted,
       createdAt: createdAt ?? this.createdAt,
