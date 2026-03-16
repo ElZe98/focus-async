@@ -5,13 +5,13 @@ import 'package:google_fonts/google_fonts.dart';
 class AppTheme {
   // Impeccable Colors: Warm, Organic & Soft
   // scaffoldBackground = Deeper beige for better contrast and "paper" feel
-  static const Color scaffoldBackground = Color(0xFFF0E8D9);
+  static const Color scaffoldBackground = Color(0xFFF9F5F0);
   // cardColor = Pure White surface
   static const Color cardColor = Color(0xFFFFFFFF);
   
-  static const Color accentColor = Color(0xFFFFB347); // Soft light orange
-  static const Color accentHover = Color(0xFFFFC67A);  // Lighter orange for hover
-  static const Color accentPressed = Color(0xFFE59C35); // Slightly deeper orange
+  static const Color accentColor = Color(0xFFE67E22); // 品牌橙色
+  static const Color accentHover = Color(0xFFD35400); 
+  static const Color accentPressed = Color(0xFFA04000);
   
   // Impeccable Contrast: Ensure readability on light backgrounds
   static const Color textMain = Color(0xFF5C5852); // Softer warm charcoal
