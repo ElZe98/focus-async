@@ -11,14 +11,12 @@ class TagManagementPage extends ConsumerWidget {
     final tagsAsync = ref.watch(tagListProvider);
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF9F5F0), // 与主页对齐的温润背景色
       appBar: AppBar(
-        title: const Text('标签管理'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add_circle_outline),
-            onPressed: () => _showAddTagDialog(context, ref),
-          ),
-        ],
+        title: const Text('标签管理', style: TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: false,
       ),
       body: tagsAsync.when(
         data: (tags) {
@@ -27,12 +25,20 @@ class TagManagementPage extends ConsumerWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.label_off_outlined, size: 64, color: Colors.grey.withValues(alpha: 0.5)),
+                  Icon(Icons.label_off_outlined, size: 60, color: Colors.grey.withValues(alpha: 0.3)),
                   const SizedBox(height: 16),
-                  const Text('暂无标签', style: TextStyle(color: Colors.grey)),
-                  TextButton(
+                  const Text('暂无标签', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                  const SizedBox(height: 24),
+                  ElevatedButton.icon(
                     onPressed: () => _showAddTagDialog(context, ref),
-                    child: const Text('立即创建'),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('立即创建'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFE67E22),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    ),
                   ),
                 ],
               ),
@@ -40,34 +46,55 @@ class TagManagementPage extends ConsumerWidget {
           }
           return ListView.builder(
             itemCount: tags.length,
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             itemBuilder: (context, index) {
               final tag = tags[index];
-              return Card(
-                elevation: 0,
-                color: _parseColor(tag.color).withValues(alpha: 0.1),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: _parseColor(tag.color).withValues(alpha: 0.3)),
+              final tagColor = _parseColor(tag.color);
+              return Container(
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: _parseColor(tag.color),
-                    radius: 12,
-                  ),
-                  title: Text(tag.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.edit_outlined, size: 20),
-                        onPressed: () => _showEditTagDialog(context, ref, tag),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+                    leading: Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: tagColor,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(color: tagColor.withValues(alpha: 0.3), blurRadius: 6, offset: const Offset(0, 2)),
+                        ],
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
-                        onPressed: () => _confirmDelete(context, ref, tag),
-                      ),
-                    ],
+                    ),
+                    title: Text(tag.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          onPressed: () => _showEditTagDialog(context, ref, tag),
+                          style: IconButton.styleFrom(backgroundColor: Colors.grey.withValues(alpha: 0.05)),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                          onPressed: () => _confirmDelete(context, ref, tag),
+                          style: IconButton.styleFrom(backgroundColor: Colors.redAccent.withValues(alpha: 0.05)),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
