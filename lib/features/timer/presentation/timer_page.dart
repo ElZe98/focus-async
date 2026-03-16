@@ -141,87 +141,10 @@ class TimerPage extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 32),
-              // 移除今日统计数据，保持首页极简
-              const SizedBox(height: 24),
-              // Tomato Wrap Stream
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 40),
-                child: ref.watch(todayRecordsProvider).when(
-                  data: (records) {
-                    if (records.isEmpty) return const SizedBox.shrink();
-                    return Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      alignment: WrapAlignment.start,
-                      children: records.map((record) {
-                        final isCompleted = record.status == 'completed';
-                        return _buildTomatoIcon(context, isCompleted);
-                      }).toList(),
-                    );
-                  },
-                  loading: () => const SizedBox.shrink(),
-                  error: (err, stack) => const SizedBox.shrink(),
-                ),
-              )
+              // 番茄成就已挪至热力图页面，保持首页极致专注
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildTomatoIcon(BuildContext context, bool isCompleted) {
-    // A cute custom painted-like widget combining leaf, face, and orange/yellow body
-    return Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        color: isCompleted ? Theme.of(context).primaryColor : Colors.amber.shade400,
-        shape: BoxShape.circle,
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Stem/Leaf
-          Positioned(
-            top: 4,
-            child: Container(
-              width: 10,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.green.shade500,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ),
-          // Left Eye
-          Positioned(
-            top: 14,
-            left: 8,
-            child: Container(width: 4, height: 4, decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle)),
-          ),
-          // Right Eye
-          Positioned(
-            top: 14,
-            right: 8,
-            child: Container(width: 4, height: 4, decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle)),
-          ),
-          // Smile Mouth
-          Positioned(
-            top: 20,
-            child: Container(
-              width: 8,
-              height: 4,
-              decoration: const BoxDecoration(
-                color: Colors.black54,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(8),
-                  bottomRight: Radius.circular(8),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
