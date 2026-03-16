@@ -15,7 +15,7 @@ class TrayAndNotifService with TrayListener {
     trayManager.addListener(this);
 
     await trayManager.setIcon('assets/tray_icon.png');
-    await trayManager.setTitle('◎');
+    await trayManager.setToolTip('Focus Sync'); // 修复 Windows 乱码，设置固定提示
     await _updateMenu();
   }
 
@@ -38,13 +38,14 @@ class TrayAndNotifService with TrayListener {
     ));
   }
 
-  void updateTray() {
+  Future<void> updateTray() async {
     final state = _ref.read(focusTimerProvider);
     final isRunning = state.status == TimerState.running;
     final remaining = _formatTime(state.remainingSeconds);
 
-    final title = isRunning ? remaining : '◎';
-    trayManager.setTitle(title);
+    final title = isRunning ? remaining : 'Focus Sync';
+    await trayManager.setTitle(title);
+    await trayManager.setToolTip('Focus Sync: ${state.status.name}');
 
     // Only recreate context menu if the actual timer status changed
     if (_lastStatus != state.status) {

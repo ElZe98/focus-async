@@ -37,7 +37,7 @@ class DatabaseHelper {
 
       return await openDatabase(
         path,
-        version: 5,
+        version: 6,
         onCreate: _createDB,
         onUpgrade: _onUpgrade,
       );
@@ -95,6 +95,7 @@ CREATE TABLE user_settings (
   auto_start_next_focus INTEGER NOT NULL DEFAULT 0,
   heatmap_metric $textType DEFAULT 'count',
   theme_mode $textType DEFAULT 'dark',
+  is_launch_at_startup INTEGER NOT NULL DEFAULT 0,
   updated_at $integerType
 )
 ''');
@@ -172,6 +173,11 @@ CREATE TABLE IF NOT EXISTS task_tags (
   UNIQUE(task_id, tag_id)
 )
 ''');
+    }
+
+    if (oldVersion < 6) {
+      // 增加开机自启字段
+      await db.execute('ALTER TABLE user_settings ADD COLUMN is_launch_at_startup INTEGER NOT NULL DEFAULT 0');
     }
   }
 

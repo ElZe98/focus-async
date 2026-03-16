@@ -80,6 +80,18 @@ class SettingsPage extends ConsumerWidget {
                   activeThumbColor: Theme.of(context).primaryColor,
                 ),
               ),
+              const SizedBox(height: 12),
+              _buildSettingItem(
+                context,
+                child: SwitchListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  title: const Text('开机自启动 (Windows/桌面)'),
+                  subtitle: const Text('系统启动时自动运行 Focus Sync', style: TextStyle(fontSize: 12)),
+                  value: settings.isLaunchAtStartup,
+                  onChanged: (bool value) => notifier.updateSetting(isLaunchAtStartup: value),
+                  activeThumbColor: Theme.of(context).primaryColor,
+                ),
+              ),
               const SizedBox(height: 32),
               const _SectionTitle(title: '云同步'),
               _buildSettingItem(

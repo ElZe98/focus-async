@@ -8,6 +8,7 @@ class UserSettings {
   final bool autoStartNextFocus;
   final String heatmapMetric;
   final String themeMode;
+  final bool isLaunchAtStartup;
   final DateTime updatedAt;
 
   const UserSettings({
@@ -20,6 +21,7 @@ class UserSettings {
     required this.autoStartNextFocus,
     required this.heatmapMetric,
     required this.themeMode,
+    required this.isLaunchAtStartup,
     required this.updatedAt,
   });
 
@@ -34,6 +36,7 @@ class UserSettings {
       'auto_start_next_focus': autoStartNextFocus ? 1 : 0,
       'heatmap_metric': heatmapMetric,
       'theme_mode': themeMode,
+      'is_launch_at_startup': isLaunchAtStartup ? 1 : 0,
       'updated_at': updatedAt.millisecondsSinceEpoch,
     };
   }
@@ -49,6 +52,7 @@ class UserSettings {
       autoStartNextFocus: (map['auto_start_next_focus'] as int) == 1,
       heatmapMetric: map['heatmap_metric'] as String,
       themeMode: map['theme_mode'] as String,
+      isLaunchAtStartup: (map['is_launch_at_startup'] ?? 0) == 1,
       updatedAt: DateTime.fromMillisecondsSinceEpoch(map['updated_at'] as int),
     );
   }
@@ -64,6 +68,7 @@ class UserSettings {
       autoStartNextFocus: false,
       heatmapMetric: 'count',
       themeMode: 'dark',
+      isLaunchAtStartup: false,
       updatedAt: DateTime.now(),
     );
   }
@@ -78,6 +83,7 @@ class UserSettings {
     bool? autoStartNextFocus,
     String? heatmapMetric,
     String? themeMode,
+    bool? isLaunchAtStartup,
     DateTime? updatedAt,
   }) {
     return UserSettings(
@@ -90,6 +96,7 @@ class UserSettings {
       autoStartNextFocus: autoStartNextFocus ?? this.autoStartNextFocus,
       heatmapMetric: heatmapMetric ?? this.heatmapMetric,
       themeMode: themeMode ?? this.themeMode,
+      isLaunchAtStartup: isLaunchAtStartup ?? this.isLaunchAtStartup,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }

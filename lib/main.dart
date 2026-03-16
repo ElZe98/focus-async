@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_notifier/local_notifier.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:launch_at_startup/launch_at_startup.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
@@ -18,11 +20,18 @@ void main() async {
     databaseFactory = databaseFactoryFfi;
   }
 
-  // Init system notification (Desktop only)
+  // Init desktop services
   if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
     await localNotifier.setup(
       appName: 'Focus Sync',
       shortcutPolicy: ShortcutPolicy.ignore,
+    );
+    
+    // Init launch at startup
+    PackageInfo packageInfo = await PackageInfo.fromPlatform();
+    launchAtStartup.setup(
+      appName: packageInfo.appName,
+      appPath: Platform.resolvedExecutable,
     );
   }
 
