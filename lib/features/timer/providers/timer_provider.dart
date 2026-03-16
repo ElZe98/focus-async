@@ -58,6 +58,7 @@ class FocusTimerState {
       remainingSeconds: remainingSeconds ?? this.remainingSeconds,
       plannedSeconds: plannedSeconds ?? this.plannedSeconds,
       currentRecordId: currentRecordId ?? this.currentRecordId,
+      currentStartTime: currentStartTime ?? this.currentStartTime,
       expectedEndTime: expectedEndTime ?? this.expectedEndTime,
       isRestingPhase: isRestingPhase ?? this.isRestingPhase,
       currentTaskId: currentTaskId ?? this.currentTaskId,
