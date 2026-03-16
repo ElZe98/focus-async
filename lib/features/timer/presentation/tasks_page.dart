@@ -77,7 +77,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
               // 左侧主列表
               Expanded(
                 flex: 3,
-                child: _buildMainList(tasks, tagsAsync, statsDataAsync),
+                child: _buildMainList(tasks, tagsAsync, statsDataAsync, isWide),
               ),
               
               // 右侧编辑面板 (仅桌面端/宽屏显示)
@@ -96,7 +96,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
     );
   }
 
-  Widget _buildMainList(List<TaskModel> tasks, AsyncValue<List<TagModel>> tagsAsync, AsyncValue<StatsData> statsDataAsync) {
+  Widget _buildMainList(List<TaskModel> tasks, AsyncValue<List<TagModel>> tagsAsync, AsyncValue<StatsData> statsDataAsync, bool isWide) {
     return Column(
       children: [
         // 顶部标签筛选
@@ -151,7 +151,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
           child: ListView.builder(
             itemCount: tasks.length,
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-            itemBuilder: (context, index) => _buildTaskItem(tasks[index], statsDataAsync),
+            itemBuilder: (context, index) => _buildTaskItem(tasks[index], statsDataAsync, isWide),
           ),
         ),
       ],
@@ -186,7 +186,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
     );
   }
 
-  Widget _buildTaskItem(TaskModel task, AsyncValue<StatsData> statsDataAsync) {
+  Widget _buildTaskItem(TaskModel task, AsyncValue<StatsData> statsDataAsync, bool isWide) {
     final isCompleted = task.status == 'completed';
     final taskTags = ref.watch(taskTagsProvider(task.id));
     final selectedFilterTags = ref.watch(selectedTagsProvider);
@@ -196,21 +196,30 @@ class _TasksPageState extends ConsumerState<TasksPage> {
         data: (tags) {
           final hasMatch = tags.any((t) => selectedFilterTags.contains(t.id));
           if (!hasMatch) return const SizedBox.shrink();
-          return _buildTaskCard(task, tags, isCompleted, statsDataAsync);
+          return _buildTaskCard(task, tags, isCompleted, statsDataAsync, isWide);
         },
         orElse: () => const SizedBox.shrink(),
       );
     }
 
     return taskTags.maybeWhen(
-      data: (tags) => _buildTaskCard(task, tags, isCompleted, statsDataAsync),
-      loading: () => _buildTaskCard(task, [], isCompleted, statsDataAsync),
-      orElse: () => _buildTaskCard(task, [], isCompleted, statsDataAsync),
+      data: (tags) => _buildTaskCard(task, tags, isCompleted, statsDataAsync, isWide),
+      loading: () => _buildTaskCard(task, [], isCompleted, statsDataAsync, isWide),
+      orElse: () => _buildTaskCard(task, [], isCompleted, statsDataAsync, isWide),
     );
   }
 
+  Widget _buildTaskCard(TaskModel task, List<TagModel> tags, bool isCompleted, AsyncValue<StatsData> statsDataAsync, bool isWide) {
+    final isEditing = _editingTask?.id == task.id;
+
     return InkWell(
-      onTap: () => setState(() => _editingTask = task),
+      onTap: () {
+        if (isWide) {
+          setState(() => _editingTask = task);
+        } else {
+          _showEditBottomSheet(task);
+        }
+      },
       borderRadius: BorderRadius.circular(12),
       child: Card(
         elevation: 0,
@@ -239,6 +248,23 @@ class _TasksPageState extends ConsumerState<TasksPage> {
         ),
       ),
     );
+  }
+
+  void _showEditBottomSheet(TaskModel task) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        height: MediaQuery.of(context).size.height * 0.8,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SingleChildScrollView(child: _buildEditPanel(task)),
+      ),
+    );
+  }
 
   Widget _buildEditPanel(TaskModel task) {
     final titleController = TextEditingController(text: task.title);
