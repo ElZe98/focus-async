@@ -620,10 +620,11 @@ class _HabitCard extends ConsumerWidget {
                     ],
                   ),
                 ),
-                Positioned(
-                  top: 4,
-                  right: 4,
-                  child: IconButton(
+                if (isWide)
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: IconButton(
                     icon: const Icon(Icons.edit_outlined, size: 16, color: Colors.grey),
                     onPressed: () {
                       final tasksPageState = context.findAncestorStateOfType<_TasksPageState>();

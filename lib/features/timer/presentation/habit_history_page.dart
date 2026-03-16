@@ -20,6 +20,13 @@ class HabitHistoryPage extends ConsumerWidget {
         title: Text(habit.name, style: const TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,
         elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () => _showEditUI(context, ref),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: logsAsync.when(
         data: (logs) => _buildBody(context, logs),
@@ -123,6 +130,38 @@ class HabitHistoryPage extends ConsumerWidget {
           ),
           const Text('+1', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
         ],
+      ),
+    );
+  }
+
+  void _showEditUI(BuildContext context, WidgetRef ref) async {
+    // 宽屏/窄屏统一通过底栏或特定逻辑处理，这里由于是详情页，通常已经是在窄屏或主视图中
+    // 我们优先使用底栏实现编辑，以保持 UI 一致性
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Color(0xFFFAFAFA),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: HabitEditPanel(
+            habitId: habit.id,
+            onClose: () => Navigator.pop(context),
+            onSave: () {
+              Navigator.pop(context);
+              // 如果删除了习惯，详情页也应该关闭
+              // 这里我们可以通过检查 habitListProvider 的状态来决定
+              final habits = ref.read(habitListProvider);
+              if (!habits.any((h) => h.id == habit.id)) {
+                Navigator.pop(context);
+              }
+            },
+          ),
+        ),
       ),
     );
   }
