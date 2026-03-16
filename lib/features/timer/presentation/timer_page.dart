@@ -171,7 +171,7 @@ class TimerPage extends ConsumerWidget {
                     return Wrap(
                       spacing: 12,
                       runSpacing: 12,
-                      alignment: WrapAlignment.center,
+                      alignment: WrapAlignment.start,
                       children: records.map((record) {
                         final isCompleted = record.status == 'completed';
                         return _buildTomatoIcon(context, isCompleted);
