@@ -85,7 +85,15 @@ class _TasksPageState extends ConsumerState<TasksPage> {
                 Container(
                   width: 380,
                   decoration: BoxDecoration(
-                    border: Border(left: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.1))),
+                    color: const Color(0xFFFFF9F3), // 细腻的暖黄白底色，极其护眼且与橙色品牌色和谐
+                    border: Border(left: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.05))),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.03),
+                        blurRadius: 20,
+                        offset: const Offset(-5, 0),
+                      ),
+                    ],
                   ),
                   child: _buildEditPanel(_editingTask!),
                 ),
@@ -258,7 +266,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
         padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
         child: Container(
           decoration: const BoxDecoration(
-            color: Color(0xFFF9F5F0), // 统一米白色背景
+            color: Color(0xFFFFF9F3), // 暖黄白同步
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: TaskEditPanel(
@@ -275,16 +283,13 @@ class _TasksPageState extends ConsumerState<TasksPage> {
   }
 
   Widget _buildEditPanel(TaskModel task) {
-    return Container(
-      color: const Color(0xFFF9F5F0), // 统一米白色背景
-      child: TaskEditPanel(
-        task: task,
-        onClose: () => setState(() => _editingTask = null),
-        onSave: (title) {
-          ref.read(taskListProvider.notifier).updateTaskTitle(task.id, title);
-          setState(() => _editingTask = null);
-        },
-      ),
+    return TaskEditPanel(
+      task: task,
+      onClose: () => setState(() => _editingTask = null),
+      onSave: (title) {
+        ref.read(taskListProvider.notifier).updateTaskTitle(task.id, title);
+        setState(() => _editingTask = null);
+      },
     );
   }
 
@@ -350,15 +355,8 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
           const SizedBox(height: 8),
           Container(
             decoration: BoxDecoration(
-              color: Colors.white, // 改为纯白，在米色背景下更醒目
+              color: Colors.grey.withValues(alpha: 0.05),
               borderRadius: BorderRadius.circular(8),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.02),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
             ),
             child: TextField(
               controller: _titleController,
