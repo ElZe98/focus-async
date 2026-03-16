@@ -46,105 +46,117 @@ class TimerPage extends ConsumerWidget {
           SizedBox(width: 8),
         ],
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const TaskSelector(),
-              const SizedBox(height: 16),
-              Text(
-                timerState.isRestingPhase 
-                    ? (timerState.status == TimerState.completed ? '准备开始休息' : '休息中')
-                    : _translateStatus(timerState.status),
-                style: TextStyle(
-                  color: timerState.status == TimerState.running || timerState.status == TimerState.resting
-                      ? Theme.of(context).primaryColor
-                      : Theme.of(context).textTheme.bodyMedium?.color,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 2,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight,
+              ),
+              child: IntrinsicHeight(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 40),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const TaskSelector(),
+                      const SizedBox(height: 16),
+                      Text(
+                        timerState.isRestingPhase 
+                            ? (timerState.status == TimerState.completed ? '准备开始休息' : '休息中')
+                            : _translateStatus(timerState.status),
+                        style: TextStyle(
+                          color: timerState.status == TimerState.running || timerState.status == TimerState.resting
+                              ? Theme.of(context).primaryColor
+                              : Theme.of(context).textTheme.bodyMedium?.color,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 2,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 120,
+                        child: timerState.status == TimerState.idle
+                            ? TimeWheelDisplay(
+                                initialMinutes: timerState.plannedSeconds ~/ 60,
+                                primaryColor: Theme.of(context).primaryColor,
+                                onMinutesChanged: (_) {},
+                                onScrollEnd: (minutes) {
+                                  timerNotifier.setDuration(minutes * 60);
+                                  ref.read(settingsProvider.notifier).updateSetting(focusDuration: minutes * 60);
+                                },
+                              )
+                            : Center(
+                                child: Text(
+                                  _formatTime(timerState.remainingSeconds),
+                                  style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                                    fontSize: 88,
+                                    height: 1.0,
+                                    letterSpacing: -2,
+                                  ),
+                                ),
+                              ),
+                      ),
+                      const SizedBox(height: 48),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          OutlinedButton(
+                            onPressed: () => timerNotifier.reset(),
+                            child: const Text('重置'),
+                          ),
+                          const SizedBox(width: 20),
+                          if (timerState.isRestingPhase) ...[
+                            if (timerState.status == TimerState.completed)
+                              ElevatedButton(
+                                onPressed: () => timerNotifier.startRest(),
+                                child: const Text('开始休息', style: TextStyle(fontWeight: FontWeight.bold)),
+                              )
+                            else if (timerState.status == TimerState.resting) ...[
+                              ElevatedButton(
+                                onPressed: () => timerNotifier.pause(),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Theme.of(context).colorScheme.surface,
+                                  foregroundColor: Theme.of(context).textTheme.bodyLarge?.color,
+                                ),
+                                child: const Text('暂停', style: TextStyle(fontWeight: FontWeight.bold)),
+                              ),
+                              const SizedBox(width: 12),
+                              OutlinedButton(
+                                onPressed: () => timerNotifier.skipRest(),
+                                child: const Text('跳过'),
+                              ),
+                            ] else
+                              ElevatedButton(
+                                onPressed: () => timerNotifier.startRest(),
+                                child: const Text('继续休息', style: TextStyle(fontWeight: FontWeight.bold)),
+                              )
+                          ] else if (timerState.status != TimerState.running) 
+                            ElevatedButton(
+                              onPressed: () => timerNotifier.start(),
+                              child: const Text('开始专注', style: TextStyle(fontWeight: FontWeight.bold)),
+                            )
+                          else 
+                            ElevatedButton(
+                              onPressed: () => timerNotifier.pause(),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Theme.of(context).colorScheme.surface,
+                                foregroundColor: Theme.of(context).textTheme.bodyLarge?.color,
+                              ),
+                              child: const Text('暂停', style: TextStyle(fontWeight: FontWeight.bold)),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 32),
+                      // 番茄成就已挪至热力图页面，保持首页极致专注
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 120,
-                child: timerState.status == TimerState.idle
-                    ? TimeWheelDisplay(
-                        initialMinutes: timerState.plannedSeconds ~/ 60,
-                        primaryColor: Theme.of(context).primaryColor,
-                        onMinutesChanged: (_) {},
-                        onScrollEnd: (minutes) {
-                          timerNotifier.setDuration(minutes * 60);
-                          ref.read(settingsProvider.notifier).updateSetting(focusDuration: minutes * 60);
-                        },
-                      )
-                    : Center(
-                        child: Text(
-                          _formatTime(timerState.remainingSeconds),
-                          style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                            fontSize: 88,
-                            height: 1.0,
-                            letterSpacing: -2,
-                          ),
-                        ),
-                      ),
-              ),
-              const SizedBox(height: 48),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  OutlinedButton(
-                    onPressed: () => timerNotifier.reset(),
-                    child: const Text('重置'),
-                  ),
-                  const SizedBox(width: 20),
-                  if (timerState.isRestingPhase) ...[
-                    if (timerState.status == TimerState.completed)
-                      ElevatedButton(
-                        onPressed: () => timerNotifier.startRest(),
-                        child: const Text('开始休息', style: TextStyle(fontWeight: FontWeight.bold)),
-                      )
-                    else if (timerState.status == TimerState.resting) ...[
-                      ElevatedButton(
-                        onPressed: () => timerNotifier.pause(),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Theme.of(context).colorScheme.surface,
-                          foregroundColor: Theme.of(context).textTheme.bodyLarge?.color,
-                        ),
-                        child: const Text('暂停', style: TextStyle(fontWeight: FontWeight.bold)),
-                      ),
-                      const SizedBox(width: 12),
-                      OutlinedButton(
-                        onPressed: () => timerNotifier.skipRest(),
-                        child: const Text('跳过'),
-                      ),
-                    ] else
-                      ElevatedButton(
-                        onPressed: () => timerNotifier.startRest(),
-                        child: const Text('继续休息', style: TextStyle(fontWeight: FontWeight.bold)),
-                      )
-                  ] else if (timerState.status != TimerState.running) 
-                    ElevatedButton(
-                      onPressed: () => timerNotifier.start(),
-                      child: const Text('开始专注', style: TextStyle(fontWeight: FontWeight.bold)),
-                    )
-                  else 
-                    ElevatedButton(
-                      onPressed: () => timerNotifier.pause(),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.surface,
-                        foregroundColor: Theme.of(context).textTheme.bodyLarge?.color,
-                      ),
-                      child: const Text('暂停', style: TextStyle(fontWeight: FontWeight.bold)),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 32),
-              // 番茄成就已挪至热力图页面，保持首页极致专注
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
