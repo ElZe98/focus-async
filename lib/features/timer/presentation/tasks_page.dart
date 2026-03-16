@@ -291,10 +291,14 @@ class _TasksPageState extends ConsumerState<TasksPage> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
           ),
           trailing: task.priority > 0 ? Icon(
-            task.priority == 2 ? Icons.star : Icons.priority_high,
+            task.priority == 2 ? Icons.keyboard_double_arrow_up : Icons.keyboard_arrow_up,
+            size: 20,
+            color: task.priority == 2 ? const Color(0xFFE67E22) : const Color(0xFFE67E22).withValues(alpha: 0.6),
+          ) : Icon(
+            Icons.horizontal_rule,
             size: 16,
-            color: Colors.orange.withValues(alpha: 0.6),
-          ) : null,
+            color: Colors.grey.withValues(alpha: 0.3),
+          ),
           title: Text(
             task.title,
             style: TextStyle(
@@ -480,16 +484,16 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
   Widget _buildPrioritySelector(TaskModel task) {
     return Row(
       children: [
-        _buildPriorityBtn(0, '低', '\u21b3', task.priority == 0, task),
+        _buildPriorityBtn(0, '低', Icons.keyboard_arrow_down, task.priority == 0, task),
         const SizedBox(width: 8),
-        _buildPriorityBtn(1, '中', '三', task.priority == 1, task),
+        _buildPriorityBtn(1, '中', Icons.keyboard_arrow_up, task.priority == 1, task),
         const SizedBox(width: 8),
-        _buildPriorityBtn(2, '高', '★', task.priority == 2, task),
+        _buildPriorityBtn(2, '高', Icons.keyboard_double_arrow_up, task.priority == 2, task),
       ],
     );
   }
 
-  Widget _buildPriorityBtn(int level, String label, String icon, bool isSelected, TaskModel task) {
+  Widget _buildPriorityBtn(int level, String label, IconData icon, bool isSelected, TaskModel task) {
     return Expanded(
       child: InkWell(
         onTap: () => ref.read(taskListProvider.notifier).updateTaskPriority(task.id, level),
@@ -504,7 +508,7 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(icon, style: TextStyle(fontSize: 14, color: isSelected ? Colors.orange : Colors.grey)),
+              Icon(icon, size: 18, color: isSelected ? Colors.orange : Colors.grey),
               const SizedBox(width: 4),
               Text(label, style: TextStyle(fontSize: 13, color: isSelected ? Colors.black : Colors.grey)),
             ],
