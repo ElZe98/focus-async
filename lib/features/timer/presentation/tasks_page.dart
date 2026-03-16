@@ -85,7 +85,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
                 Container(
                   width: 380,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF9F3), // 细腻的暖黄白底色，极其护眼且与橙色品牌色和谐
+                    color: const Color(0xFFFAFAFA), // 切换为更纯净的冷白色，增加专业冷峻交互感
                     border: Border(left: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.05))),
                     boxShadow: [
                       BoxShadow(
@@ -266,7 +266,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
         padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
         child: Container(
           decoration: const BoxDecoration(
-            color: Color(0xFFFFF9F3), // 暖黄白同步
+            color: Color(0xFFFAFAFA), // 切换为更纯净的冷白色
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: TaskEditPanel(
