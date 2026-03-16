@@ -561,77 +561,83 @@ class _HabitCard extends ConsumerWidget {
                 ),
               ],
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        habit.name,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '$progress/${habit.goalCountPerDay}',
-                        style: TextStyle(
-                          color: isCompleted ? const Color(0xFFE67E22) : Colors.grey,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Icon(
-                        isCompleted ? Icons.check_circle : Icons.radio_button_unchecked,
-                        size: 18,
-                        color: isCompleted ? const Color(0xFFE67E22) : Colors.grey.withValues(alpha: 0.3),
-                      ),
-                      GestureDetector(
-                        onTap: () {
-                          ref.read(focusTimerProvider.notifier).setDuration(habit.defaultDuration ?? 25 * 60);
-                          ref.read(focusTimerProvider.notifier).setHabit(habit.id);
-                          ref.read(focusTimerProvider.notifier).start();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('已发起习惯「${habit.name}」专注计时'), duration: const Duration(seconds: 2)),
-                          );
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE67E22),
-                            borderRadius: BorderRadius.circular(8),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            habit.name,
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 16),
-                        ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '$progress/${habit.goalCountPerDay}',
+                            style: TextStyle(
+                              color: isCompleted ? const Color(0xFFE67E22) : Colors.grey,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Icon(
+                            isCompleted ? Icons.check_circle : Icons.radio_button_unchecked,
+                            size: 18,
+                            color: isCompleted ? const Color(0xFFE67E22) : Colors.grey.withValues(alpha: 0.3),
+                          ),
+                          GestureDetector(
+                            onTap: () {
+                              ref.read(focusTimerProvider.notifier).setDuration(habit.defaultDuration ?? 25 * 60);
+                              ref.read(focusTimerProvider.notifier).setHabit(habit.id);
+                              ref.read(focusTimerProvider.notifier).start();
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('已发起习惯「${habit.name}」专注计时'), duration: const Duration(seconds: 2)),
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE67E22),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 16),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  Positioned(
-                    top: 0,
-                    right: 0,
-                    child: IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 16, color: Colors.grey),
-                      onPressed: () {
-                        final tasksPageState = context.findAncestorStateOfType<_TasksPageState>();
-                        if (isWide) {
-                          tasksPageState?.openHabitEditor(habitId: habit.id);
-                        } else {
-                          tasksPageState?._showHabitEditBottomSheet(habitId: habit.id);
-                        }
-                      },
-                    ),
+                ),
+                Positioned(
+                  top: 4,
+                  right: 4,
+                  child: IconButton(
+                    icon: const Icon(Icons.edit_outlined, size: 16, color: Colors.grey),
+                    onPressed: () {
+                      final tasksPageState = context.findAncestorStateOfType<_TasksPageState>();
+                      if (isWide) {
+                        tasksPageState?.openHabitEditor(habitId: habit.id);
+                      } else {
+                        tasksPageState?._showHabitEditBottomSheet(habitId: habit.id);
+                      }
+                    },
+                    constraints: const BoxConstraints(),
+                    padding: const EdgeInsets.all(4),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         );
