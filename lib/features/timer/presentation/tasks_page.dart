@@ -70,7 +70,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final isWide = constraints.maxWidth > 900;
+          final isWide = constraints.maxWidth > 800;
           
           return Row(
             children: [
