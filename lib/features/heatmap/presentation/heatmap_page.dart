@@ -124,27 +124,27 @@ class HeatmapPage extends ConsumerWidget {
     ];
     final labels = ['#FCE8CD', '#FC942A', '#C7781C', '#945A11'];
 
-    return Row(
+    return Wrap(
+      spacing: 12,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         const Text('10+ min / day: ', style: TextStyle(fontSize: 11, color: Colors.grey)),
-        const SizedBox(width: 4),
         ...List.generate(colors.length, (index) {
-          return Padding(
-            padding: const EdgeInsets.only(right: 8.0),
-            child: Row(
-              children: [
-                Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: colors[index],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: colors[index],
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                const SizedBox(width: 4),
-                Text(labels[index], style: const TextStyle(fontSize: 9, color: Colors.grey, fontFamily: 'monospace')),
-              ],
-            ),
+              ),
+              const SizedBox(width: 4),
+              Text(labels[index], style: const TextStyle(fontSize: 9, color: Colors.grey, fontFamily: 'monospace')),
+            ],
           );
         }),
       ],
