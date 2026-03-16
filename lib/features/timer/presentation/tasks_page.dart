@@ -256,11 +256,13 @@ class _TasksPageState extends ConsumerState<TasksPage> {
                     controller: _taskController,
                     decoration: InputDecoration(
                       hintText: '写下你的下一个目标...',
+                      hintStyle: TextStyle(color: Theme.of(context).disabledColor.withValues(alpha: 0.8), fontSize: 14),
                       filled: true,
                       fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     ),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.normal),
                     onSubmitted: (_) => _addTask(),
                   ),
                 ),
@@ -380,7 +382,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
               style: TextStyle(
                 decoration: isCompleted ? TextDecoration.lineThrough : null,
                 color: isCompleted ? Colors.grey : null,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.normal,
               ),
             ),
             subtitle: _buildTaskSubtitle(tags, pomos),
@@ -432,7 +434,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
           child: Text(t.name, style: TextStyle(
             fontSize: 10, 
             color: _parseColor(t.color),
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.normal,
           )),
         )),
       ],

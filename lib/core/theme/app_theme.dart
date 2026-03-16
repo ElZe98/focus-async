@@ -36,10 +36,10 @@ class AppTheme {
         color: textMain, fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.2, height: 1.3
       ),
       bodyLarge: baseTextTheme.bodyLarge?.copyWith(
-        color: textMain, fontSize: 16, fontWeight: FontWeight.w500, height: 1.5
+        color: textMain, fontSize: 16, fontWeight: FontWeight.normal, height: 1.5
       ),
       bodyMedium: baseTextTheme.bodyMedium?.copyWith(
-        color: textMuted, fontSize: 14, fontWeight: FontWeight.w500, height: 1.5
+        color: textMuted, fontSize: 14, fontWeight: FontWeight.normal, height: 1.5
       ),
       labelSmall: baseTextTheme.labelSmall?.copyWith(
         color: textMuted, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.5, height: 1.4
