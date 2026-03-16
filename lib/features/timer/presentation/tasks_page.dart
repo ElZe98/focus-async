@@ -255,27 +255,93 @@ class _TasksPageState extends ConsumerState<TasksPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.8,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: TaskEditPanel(
+            task: task,
+            onClose: () => Navigator.pop(context),
+            onSave: (title) {
+              ref.read(taskListProvider.notifier).updateTaskTitle(task.id, title);
+              Navigator.pop(context);
+            },
+          ),
         ),
-        child: SingleChildScrollView(child: _buildEditPanel(task)),
       ),
     );
   }
 
   Widget _buildEditPanel(TaskModel task) {
-    final titleController = TextEditingController(text: task.title);
-    
+    return TaskEditPanel(
+      task: task,
+      onClose: () => setState(() => _editingTask = null),
+      onSave: (title) {
+        ref.read(taskListProvider.notifier).updateTaskTitle(task.id, title);
+        setState(() => _editingTask = null);
+      },
+    );
+  }
+
+  Color _parseColor(String? colorStr) {
+    if (colorStr == null || !colorStr.startsWith('#')) return Colors.grey;
+    try {
+      return Color(int.parse(colorStr.substring(1), radix: 16) + 0xFF000000);
+    } catch (_) {
+      return Colors.grey;
+    }
+  }
+}
+
+class TaskEditPanel extends ConsumerStatefulWidget {
+  final TaskModel task;
+  final VoidCallback onClose;
+  final Function(String) onSave;
+
+  const TaskEditPanel({
+    super.key,
+    required this.task,
+    required this.onClose,
+    required this.onSave,
+  });
+
+  @override
+  ConsumerState<TaskEditPanel> createState() => _TaskEditPanelState();
+}
+
+class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
+  late TextEditingController _titleController;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController = TextEditingController(text: widget.task.title);
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(32),
-      color: Colors.white,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('编辑任务', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('编辑任务', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              IconButton(onPressed: widget.onClose, icon: const Icon(Icons.close, size: 20)),
+            ],
+          ),
           const SizedBox(height: 32),
           
           const Text('任务名称', style: TextStyle(color: Colors.grey, fontSize: 13)),
@@ -286,31 +352,37 @@ class _TasksPageState extends ConsumerState<TasksPage> {
               borderRadius: BorderRadius.circular(8),
             ),
             child: TextField(
-              controller: titleController,
-              decoration: const InputDecoration(border: InputBorder.none, contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+              controller: _titleController,
+              decoration: const InputDecoration(
+                border: InputBorder.none, 
+                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                hintText: '输入任务名称...',
+              ),
               style: const TextStyle(fontSize: 14),
+              onSubmitted: (_) => widget.onSave(_titleController.text),
             ),
           ),
           
           const SizedBox(height: 24),
           const Text('优先级', style: TextStyle(color: Colors.grey, fontSize: 13)),
           const SizedBox(height: 12),
-          _buildPrioritySelector(task),
+          _buildPrioritySelector(widget.task),
           
           const SizedBox(height: 32),
           const Text('标签 (Tagging)', style: TextStyle(color: Colors.grey, fontSize: 13)),
           const SizedBox(height: 12),
-          _buildTagSelector(task.id),
+          _buildTagSelector(widget.task.id),
           
-          const Spacer(),
+          const SizedBox(height: 48), // 代替 Spacer，避免在 ScrollView 中崩溃
           Row(
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () => setState(() => _editingTask = null),
+                  onPressed: widget.onClose,
                   style: OutlinedButton.styleFrom(
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                     side: BorderSide(color: Colors.grey.withValues(alpha: 0.2)),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                   child: const Text('取消', style: TextStyle(color: Colors.black)),
                 ),
@@ -319,15 +391,15 @@ class _TasksPageState extends ConsumerState<TasksPage> {
               Expanded(
                 child: ElevatedButton(
                   onPressed: () {
-                    if (titleController.text.isNotEmpty) {
-                      ref.read(taskListProvider.notifier).updateTaskTitle(task.id, titleController.text);
-                      setState(() => _editingTask = null);
+                    if (_titleController.text.isNotEmpty) {
+                      widget.onSave(_titleController.text);
                     }
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFE67E22),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                     elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                   child: const Text('保存', style: TextStyle(color: Colors.white)),
                 ),
@@ -419,13 +491,5 @@ class _TasksPageState extends ConsumerState<TasksPage> {
       );
     });
   }
-
-  Color _parseColor(String? colorStr) {
-    if (colorStr == null || !colorStr.startsWith('#')) return Colors.grey;
-    try {
-      return Color(int.parse(colorStr.substring(1), radix: 16) + 0xFF000000);
-    } catch (_) {
-      return Colors.grey;
-    }
-  }
 }
+
