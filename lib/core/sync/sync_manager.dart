@@ -105,6 +105,7 @@ class SyncManager {
               'title': task['title'],
               'status': task['status'],
               'priority': task['priority'],
+              'notes': task['notes'], // 新增：同步备注
               'sync_status': 'synced',
               'is_deleted': task['isDeleted'] ? 1 : 0,
               'created_at': DateTime.parse(task['createdAt']).millisecondsSinceEpoch,
@@ -122,6 +123,7 @@ class SyncManager {
           {
             'id': record['id'],
             'task_id': record['taskId'],
+            'habit_id': record['habitId'], // 新增：同步关联习惯
             'device_id': record['deviceId'],
             'platform': record['platform'],
             'start_time': DateTime.parse(record['startTime']).millisecondsSinceEpoch,
@@ -262,6 +264,7 @@ class SyncManager {
         'title': t['title'],
         'status': t['status'],
         'priority': t['priority'],
+        'notes': t['notes'], // 新增：推送备注
         'isDeleted': t['is_deleted'] == 1,
         'updatedAt': DateTime.fromMillisecondsSinceEpoch(t['updated_at'] as int).toIso8601String(),
       }).toList();
@@ -269,6 +272,7 @@ class SyncManager {
       final pushRecords = localRecords.map((r) => {
         'id': r['id'],
         'taskId': r['task_id'],
+        'habitId': r['habit_id'], // 新增：推送关联习惯
         'deviceId': r['device_id'],
         'platform': r['platform'],
         'startTime': DateTime.fromMillisecondsSinceEpoch(r['start_time'] as int).toIso8601String(),
