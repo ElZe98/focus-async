@@ -15,7 +15,7 @@ class HeatmapPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('focus_sync', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, letterSpacing: 1.2)),
+        title: const Text('成就回顾', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, letterSpacing: 1.2)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,

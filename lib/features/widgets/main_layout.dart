@@ -33,7 +33,7 @@ class MainLayout extends StatelessWidget {
                 NavigationRailDestination(
                   icon: Icon(Icons.grid_on_outlined),
                   selectedIcon: Icon(Icons.grid_on),
-                  label: Text('热力图'),
+                  label: Text('成就回顾'),
                 ),
                 NavigationRailDestination(
                   icon: Icon(Icons.bar_chart_outlined),
@@ -74,7 +74,7 @@ class MainLayout extends StatelessWidget {
             unselectedItemColor: Theme.of(context).textTheme.bodyMedium?.color,
             items: const [
               BottomNavigationBarItem(icon: Icon(Icons.timer_outlined), activeIcon: Icon(Icons.timer), label: '计时'),
-              BottomNavigationBarItem(icon: Icon(Icons.grid_on_outlined), activeIcon: Icon(Icons.grid_on), label: '热力图'),
+              BottomNavigationBarItem(icon: Icon(Icons.grid_on_outlined), activeIcon: Icon(Icons.grid_on), label: '成就回顾'),
               BottomNavigationBarItem(icon: Icon(Icons.bar_chart_outlined), activeIcon: Icon(Icons.bar_chart), label: '统计'),
               BottomNavigationBarItem(icon: Icon(Icons.checklist_outlined), activeIcon: Icon(Icons.checklist), label: '任务'),
               BottomNavigationBarItem(icon: Icon(Icons.settings_outlined), activeIcon: Icon(Icons.settings), label: '设置'),
