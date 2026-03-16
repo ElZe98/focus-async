@@ -176,14 +176,54 @@ class _TasksPageState extends ConsumerState<TasksPage> {
           scrollDirection: Axis.horizontal,
           children: tags.map((tag) {
             final isSelected = selectedTags.contains(tag.id);
-            return Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: FilterChip(
-                label: Text(tag.name, style: TextStyle(fontSize: 12, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
-                selected: isSelected,
-                onSelected: (val) => ref.read(selectedTagsProvider.notifier).toggle(tag.id),
-                avatar: CircleAvatar(backgroundColor: _parseColor(tag.color), radius: 6),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            return GestureDetector(
+              onTap: () => ref.read(selectedTagsProvider.notifier).toggle(tag.id),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                margin: const EdgeInsets.only(right: 8, top: 4, bottom: 8),
+                decoration: BoxDecoration(
+                  color: isSelected 
+                      ? Colors.white.withValues(alpha: 0.95) 
+                      : Colors.white.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: _parseColor(tag.color),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: _parseColor(tag.color).withValues(alpha: 0.3),
+                            blurRadius: 4,
+                            offset: const Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      tag.name,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isSelected ? Colors.black : Colors.black.withValues(alpha: 0.7),
+                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             );
           }).toList(),
