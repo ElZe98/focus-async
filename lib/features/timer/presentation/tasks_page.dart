@@ -35,6 +35,14 @@ class _TasksPageState extends ConsumerState<TasksPage> {
     }
   }
 
+  void openHabitEditor({String? habitId}) {
+    setState(() {
+      _editingTask = null;
+      _isAddingHabit = true;
+      _editingHabitId = habitId;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final allTasks = ref.watch(taskListProvider);
@@ -613,17 +621,10 @@ class _HabitCard extends ConsumerWidget {
                     child: IconButton(
                       icon: const Icon(Icons.edit_outlined, size: 16, color: Colors.grey),
                       onPressed: () {
+                        final tasksPageState = context.findAncestorStateOfType<_TasksPageState>();
                         if (isWide) {
-                          // 宽屏模式下侧边栏编辑逻辑
-                          final tasksPageState = context.findAncestorStateOfType<TasksPageState>();
-                          tasksPageState?.setState(() {
-                            tasksPageState._editingTask = null;
-                            tasksPageState._isAddingHabit = true;
-                            tasksPageState._editingHabitId = habit.id;
-                          });
+                          tasksPageState?.openHabitEditor(habitId: habit.id);
                         } else {
-                          // 窄屏模式下底栏编辑逻辑
-                          final tasksPageState = context.findAncestorStateOfType<TasksPageState>();
                           tasksPageState?._showHabitEditBottomSheet(habitId: habit.id);
                         }
                       },
@@ -945,7 +946,8 @@ class _HabitEditPanelState extends ConsumerState<HabitEditPanel> {
                 Switch(
                   value: _autoHide,
                   onChanged: (v) => setState(() => _autoHide = v),
-                  activeColor: const Color(0xFFE67E22),
+                  activeTrackColor: const Color(0xFFE67E22),
+                  activeThumbColor: Colors.white,
                 ),
               ],
             ),
@@ -1097,6 +1099,35 @@ class _HabitEditPanelState extends ConsumerState<HabitEditPanel> {
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);
+      }
+    }
+  }
+
+  void _deleteHabit() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('删除习惯'),
+        content: const Text('确定要删除此习惯吗？历史记录将保留。'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true), 
+            child: const Text('确定删除', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      if (mounted) setState(() => _isSaving = true);
+      try {
+        await ref.read(habitListProvider.notifier).deleteHabit(widget.habitId!);
+        if (mounted) widget.onSave();
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('删除失败: $e')));
+      } finally {
+        if (mounted) setState(() => _isSaving = false);
       }
     }
   }
