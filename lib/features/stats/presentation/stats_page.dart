@@ -100,12 +100,18 @@ class StatsPage extends ConsumerWidget {
       physics: const NeverScrollableScrollPhysics(),
       itemCount: records.length,
       separatorBuilder: (context, index) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
+itemBuilder: (context, index) {
         final r = records[index];
-        final taskTitle = r['task_title'] as String? ?? '无关联任务';
+        final taskTitle = r['task_title'] as String?;
+        final habitName = r['habit_name'] as String?;
         final startTime = DateTime.fromMillisecondsSinceEpoch(r['start_time'] as int);
         final duration = r['duration_actual'] as int;
         final status = r['status'] as String;
+
+        final bool isHabit = habitName != null;
+        final displayText = isHabit ? habitName : (taskTitle ?? '无关联任务');
+        final accentColor = isHabit ? Colors.orange : Colors.blue;
+        final iconData = isHabit ? Icons.auto_awesome : (status == 'completed' ? Icons.check_circle_outline : Icons.history_outlined);
 
         return Container(
           padding: const EdgeInsets.all(16),
@@ -118,13 +124,13 @@ class StatsPage extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: (status == 'completed' ? Colors.green : Colors.orange).withValues(alpha: 0.1),
+                  color: accentColor.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  status == 'completed' ? Icons.check_circle_outline : Icons.history_outlined,
+                  iconData,
                   size: 20,
-                  color: status == 'completed' ? Colors.green : Colors.orange,
+                  color: accentColor,
                 ),
               ),
               const SizedBox(width: 16),
@@ -132,9 +138,28 @@ class StatsPage extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      taskTitle,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: accentColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            isHabit ? '习惯' : '任务',
+                            style: TextStyle(color: accentColor, fontSize: 10, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            displayText,
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 4),
                     Text(

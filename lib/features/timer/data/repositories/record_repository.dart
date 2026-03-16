@@ -176,9 +176,10 @@ class RecordRepository {
     final endMs = end.millisecondsSinceEpoch;
 
     final results = await db.rawQuery('''
-      SELECT r.*, t.title as task_title
+      SELECT r.*, t.title as task_title, h.name as habit_name
       FROM focus_records r
       LEFT JOIN tasks t ON r.task_id = t.id
+      LEFT JOIN habits h ON r.habit_id = h.id
       WHERE r.is_deleted = 0 AND r.start_time >= ? AND r.start_time <= ?
       ORDER BY r.start_time DESC
     ''', [startMs, endMs]);

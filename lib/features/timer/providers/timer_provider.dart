@@ -261,7 +261,8 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> with WidgetsBindingOb
       if (actualSeconds >= 60) {
         final recordToSave = FocusRecord(
           id: previousState.currentRecordId!,
-          taskId: previousState.currentTaskId, // 关键：注入当前绑定的任务
+          taskId: previousState.currentTaskId,
+          habitId: previousState.currentHabitId, // 关键：注入关联习惯
           deviceId: 'local_device',
           platform: Platform.operatingSystem,
           startTime: previousState.currentStartTime!,
@@ -298,7 +299,8 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> with WidgetsBindingOb
       if (previousState.plannedSeconds >= 60) {
         final recordToSave = FocusRecord(
           id: previousState.currentRecordId!,
-          taskId: previousState.currentTaskId, // 关键：注入当前绑定的任务
+          taskId: previousState.currentTaskId,
+          habitId: previousState.currentHabitId, // 关键：注入关联习惯
           deviceId: 'local_device',
           platform: Platform.operatingSystem,
           startTime: previousState.currentStartTime!,

@@ -1,6 +1,7 @@
 class FocusRecord {
   final String id;
-  final String? taskId; // 新增：关联的任务ID
+  final String? taskId; // 关联的任务ID
+  final String? habitId; // 新增：关联的习惯ID
   final String deviceId;
   final String platform;
   final DateTime startTime;
@@ -16,6 +17,7 @@ class FocusRecord {
   const FocusRecord({
     required this.id,
     this.taskId,
+    this.habitId,
     required this.deviceId,
     required this.platform,
     required this.startTime,
@@ -33,6 +35,7 @@ class FocusRecord {
     return {
       'id': id,
       'task_id': taskId,
+      'habit_id': habitId,
       'device_id': deviceId,
       'platform': platform,
       'start_time': startTime.millisecondsSinceEpoch,
@@ -51,6 +54,7 @@ class FocusRecord {
     return FocusRecord(
       id: map['id'] as String,
       taskId: map['task_id'] as String?,
+      habitId: map['habit_id'] as String?,
       deviceId: map['device_id'] as String,
       platform: map['platform'] as String,
       startTime: DateTime.fromMillisecondsSinceEpoch(map['start_time'] as int),
@@ -68,6 +72,7 @@ class FocusRecord {
   FocusRecord copyWith({
     String? id,
     String? taskId,
+    String? habitId,
     String? deviceId,
     String? platform,
     DateTime? startTime,
@@ -83,6 +88,7 @@ class FocusRecord {
     return FocusRecord(
       id: id ?? this.id,
       taskId: taskId ?? this.taskId,
+      habitId: habitId ?? this.habitId,
       deviceId: deviceId ?? this.deviceId,
       platform: platform ?? this.platform,
       startTime: startTime ?? this.startTime,
