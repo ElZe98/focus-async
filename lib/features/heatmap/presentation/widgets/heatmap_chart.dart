@@ -84,21 +84,17 @@ class HeatmapChart extends StatelessWidget {
         labels.add(const SizedBox(width: 4)); 
     }
     
-    // Simplification: just a row of key months for now to match look
-    return const Row(
-      children: [
+    // Use Wrap to avoid overflow if the screen is too narrow
+    return Wrap(
+      spacing: 20,
+      runSpacing: 4,
+      children: const [
         Text('Jan', style: TextStyle(fontSize: 11, color: Colors.grey)),
-        SizedBox(width: 25),
         Text('Feb', style: TextStyle(fontSize: 11, color: Colors.grey)),
-        SizedBox(width: 25),
         Text('Mar', style: TextStyle(fontSize: 11, color: Colors.grey)),
-        SizedBox(width: 25),
         Text('Apr', style: TextStyle(fontSize: 11, color: Colors.grey)),
-        SizedBox(width: 25),
         Text('May', style: TextStyle(fontSize: 11, color: Colors.grey)),
-        SizedBox(width: 25),
         Text('Jun', style: TextStyle(fontSize: 11, color: Colors.grey)),
-        SizedBox(width: 25),
         Text('Jul', style: TextStyle(fontSize: 11, color: Colors.grey)),
       ],
     );
