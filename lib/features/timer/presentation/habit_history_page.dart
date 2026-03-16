@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../providers/habit_provider.dart';
 import '../data/models/habit_model.dart';
 import '../data/models/habit_log_model.dart';
+import 'tasks_page.dart';
 
 class HabitHistoryPage extends ConsumerWidget {
   final HabitModel habit;
