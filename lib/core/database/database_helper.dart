@@ -25,7 +25,7 @@ class DatabaseHelper {
       return await databaseFactory.openDatabase(
         path,
         options: OpenDatabaseOptions(
-          version: 5,
+          version: 8,
           onCreate: _createDB,
           onUpgrade: _onUpgrade,
         ),
@@ -37,7 +37,7 @@ class DatabaseHelper {
 
       return await openDatabase(
         path,
-        version: 6,
+        version: 8,
         onCreate: _createDB,
         onUpgrade: _onUpgrade,
       );
@@ -125,6 +125,39 @@ CREATE TABLE task_tags (
   UNIQUE(task_id, tag_id)
 )
 ''');
+
+    // 习惯定义表
+    await db.execute('''
+CREATE TABLE habits (
+  id $idType,
+  name $textType,
+  color $textType DEFAULT '#E67E22',
+  icon TEXT,
+  default_duration INTEGER,
+  goal_count_per_day INTEGER DEFAULT 1,
+  frequency_type TEXT DEFAULT 'daily',
+  frequency_value INTEGER DEFAULT 1,
+  auto_hide_on_done INTEGER NOT NULL DEFAULT 0,
+  is_deleted INTEGER NOT NULL DEFAULT 0,
+  sync_status $textType DEFAULT 'pending',
+  created_at $integerType,
+  updated_at $integerType
+)
+''');
+
+    // 习惯记录表
+    await db.execute('''
+CREATE TABLE habit_logs (
+  id $idType,
+  habit_id $textType,
+  completed_at $integerType,
+  value INTEGER DEFAULT 1,
+  associated_record_id TEXT,
+  sync_status $textType DEFAULT 'pending',
+  is_deleted INTEGER NOT NULL DEFAULT 0,
+  updated_at $integerType
+)
+''');
   }
 
   Future _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -178,6 +211,75 @@ CREATE TABLE IF NOT EXISTS task_tags (
     if (oldVersion < 6) {
       // 增加开机自启字段
       await db.execute('ALTER TABLE user_settings ADD COLUMN is_launch_at_startup INTEGER NOT NULL DEFAULT 0');
+    }
+
+    if (oldVersion < 7) {
+      // 习惯定义表
+      await db.execute('''
+CREATE TABLE IF NOT EXISTS habits (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  color TEXT DEFAULT '#E67E22',
+  icon TEXT,
+  default_duration INTEGER,
+  goal_count_per_day INTEGER DEFAULT 1,
+  frequency_type TEXT DEFAULT 'daily',
+  frequency_value INTEGER DEFAULT 1,
+  auto_hide_on_done INTEGER NOT NULL DEFAULT 0,
+  is_deleted INTEGER NOT NULL DEFAULT 0,
+  sync_status TEXT DEFAULT 'pending',
+  created_at INTEGER,
+  updated_at INTEGER
+)
+''');
+
+      // 习惯记录表
+      await db.execute('''
+CREATE TABLE IF NOT EXISTS habit_logs (
+  id TEXT PRIMARY KEY,
+  habit_id TEXT NOT NULL,
+  completed_at INTEGER NOT NULL,
+  value INTEGER DEFAULT 1,
+  associated_record_id TEXT,
+  sync_status TEXT DEFAULT 'pending',
+  is_deleted INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER
+)
+''');
+    }
+
+    if (oldVersion < 8) {
+      // Version 8: 强制检查并修复习惯系统表缺失问题 (针对 Mac 端迁移失败的补救)
+      await db.execute('''
+CREATE TABLE IF NOT EXISTS habits (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  color TEXT DEFAULT '#E67E22',
+  icon TEXT,
+  default_duration INTEGER,
+  goal_count_per_day INTEGER DEFAULT 1,
+  frequency_type TEXT DEFAULT 'daily',
+  frequency_value INTEGER DEFAULT 1,
+  auto_hide_on_done INTEGER NOT NULL DEFAULT 0,
+  is_deleted INTEGER NOT NULL DEFAULT 0,
+  sync_status TEXT DEFAULT 'pending',
+  created_at INTEGER,
+  updated_at INTEGER
+)
+''');
+
+      await db.execute('''
+CREATE TABLE IF NOT EXISTS habit_logs (
+  id TEXT PRIMARY KEY,
+  habit_id TEXT NOT NULL,
+  completed_at INTEGER NOT NULL,
+  value INTEGER DEFAULT 1,
+  associated_record_id TEXT,
+  sync_status TEXT DEFAULT 'pending',
+  is_deleted INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER
+)
+''');
     }
   }
 

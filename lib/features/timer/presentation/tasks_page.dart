@@ -8,6 +8,10 @@ import '../../../core/sync/sync_manager.dart';
 import '../../stats/providers/stats_provider.dart';
 import 'tag_management_page.dart';
 import 'trash_page.dart';
+import '../providers/habit_provider.dart';
+import '../providers/timer_provider.dart';
+import '../data/models/habit_model.dart';
+import 'habit_history_page.dart';
 
 class TasksPage extends ConsumerStatefulWidget {
   const TasksPage({super.key});
@@ -20,6 +24,8 @@ class _TasksPageState extends ConsumerState<TasksPage> {
   final TextEditingController _taskController = TextEditingController();
   bool _showCompleted = false;
   TaskModel? _editingTask; // 当前正在侧边栏编辑的任务
+  bool _isAddingHabit = false; // 是否正在添加新习惯
+  String? _editingHabitId; // 当前正在编辑的习惯ID
 
   void _addTask() async {
     if (_taskController.text.isNotEmpty) {
@@ -42,7 +48,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('任务中心', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Rythmo', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.2)),
         actions: [
           IconButton(
             icon: Icon(_showCompleted ? Icons.visibility_off_outlined : Icons.visibility_outlined),
@@ -97,6 +103,24 @@ class _TasksPageState extends ConsumerState<TasksPage> {
                   ),
                   child: _buildEditPanel(_editingTask!),
                 ),
+              
+              // 右侧习惯编辑面板 (仅桌面端/宽屏显示)
+              if (isWide && (_isAddingHabit || _editingHabitId != null))
+                Container(
+                  width: 380,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFAFAFA),
+                    border: Border(left: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: 0.05))),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.03),
+                        blurRadius: 20,
+                        offset: const Offset(-5, 0),
+                      ),
+                    ],
+                  ),
+                  child: _buildHabitEditPanel(),
+                ),
             ],
           );
         },
@@ -107,6 +131,9 @@ class _TasksPageState extends ConsumerState<TasksPage> {
   Widget _buildMainList(List<TaskModel> tasks, AsyncValue<List<TagModel>> tagsAsync, AsyncValue<StatsData> statsDataAsync, bool isWide) {
     return Column(
       children: [
+        // 习惯横向滚动区
+        _buildHabitSection(isWide),
+        
         // 顶部标签筛选
         _buildTagFilterBar(tagsAsync),
         
@@ -269,7 +296,11 @@ class _TasksPageState extends ConsumerState<TasksPage> {
     return InkWell(
       onTap: () {
         if (isWide) {
-          setState(() => _editingTask = task);
+          setState(() {
+            _editingTask = task;
+            _isAddingHabit = false; // 互斥：关闭习惯添加
+            _editingHabitId = null;  // 互斥：从详情切回任务编辑
+          });
         } else {
           _showEditBottomSheet(task.id);
         }
@@ -348,6 +379,107 @@ class _TasksPageState extends ConsumerState<TasksPage> {
     );
   }
 
+  Widget _buildHabitSection(bool isWide) {
+    final habitsAsync = ref.watch(visibleHabitsProvider);
+
+    return habitsAsync.when(
+      data: (habits) => Container(
+        height: 140,
+        padding: const EdgeInsets.only(top: 16, bottom: 8),
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          itemCount: habits.length + 1,
+          itemBuilder: (context, index) {
+            if (index == habits.length) {
+              return _buildAddHabitBtn(isWide);
+            }
+            return _HabitCard(habit: habits[index], isWide: isWide);
+          },
+        ),
+      ),
+      loading: () => const SizedBox(height: 140, child: Center(child: CircularProgressIndicator())),
+      error: (e, _) => const SizedBox.shrink(),
+    );
+  }
+
+  Widget _buildAddHabitBtn(bool isWide) {
+    return GestureDetector(
+      onTap: () {
+        debugPrint('FocusSync: Clicked Add Habit Card (isWide: $isWide)');
+        if (isWide) {
+          setState(() {
+            _editingTask = null;
+            _isAddingHabit = true;
+            _editingHabitId = null;
+          });
+          debugPrint('FocusSync: UI State updated to show habit panel');
+        } else {
+          _showHabitEditBottomSheet();
+        }
+      },
+      child: Container(
+        width: 100,
+        margin: const EdgeInsets.only(right: 12),
+        decoration: BoxDecoration(
+          color: Colors.grey.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.withValues(alpha: 0.1), style: BorderStyle.solid),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.add_rounded, color: Colors.grey.withValues(alpha: 0.5)),
+            const SizedBox(height: 4),
+            Text('新习惯', style: TextStyle(color: Colors.grey.withValues(alpha: 0.6), fontSize: 11)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showHabitEditBottomSheet({String? habitId}) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Color(0xFFFAFAFA),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: HabitEditPanel(
+            habitId: habitId,
+            onClose: () => Navigator.pop(context),
+            onSave: () async {
+              // Assuming HabitEditPanel's onSave triggers the actual save logic internally
+              // and we just need to close the bottom sheet after it's done.
+              // If onSave itself is responsible for saving, it should be async.
+              // For now, we just close the sheet.
+              Navigator.pop(context);
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHabitEditPanel() {
+    return HabitEditPanel(
+      habitId: _editingHabitId,
+      onClose: () => setState(() {
+        _isAddingHabit = false;
+        _editingHabitId = null;
+      }),
+      onSave: () => setState(() {
+        _isAddingHabit = false;
+        _editingHabitId = null;
+      }),
+    );
+  }
+
   Color _parseColor(String? colorStr) {
     if (colorStr == null || !colorStr.startsWith('#')) return Colors.grey;
     try {
@@ -355,6 +487,134 @@ class _TasksPageState extends ConsumerState<TasksPage> {
     } catch (_) {
       return Colors.grey;
     }
+  }
+}
+
+class _HabitCard extends ConsumerWidget {
+  final HabitModel habit;
+  final bool isWide;
+
+  const _HabitCard({required this.habit, this.isWide = false});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final progressAsync = ref.watch(habitCycleProgressProvider(habit));
+
+    return progressAsync.maybeWhen(
+      data: (progress) {
+        final isCompleted = progress >= habit.goalCountPerDay;
+        
+        return GestureDetector(
+          onTap: () {
+            if (isWide) {
+              // 宽屏模式下，这里可以触发侧边栏编辑，或者保持进入历史页
+              // 根据用户反馈，我们先保持进入历史页，但提供编辑入口
+              Navigator.push(context, MaterialPageRoute(builder: (_) => HabitHistoryPage(habit: habit)));
+            } else {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => HabitHistoryPage(habit: habit)));
+            }
+          },
+          onLongPress: () {
+            showDialog(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('删除习惯'),
+                content: Text('确定要删除「${habit.name}」吗？历史打卡记录将保留。'),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
+                  TextButton(
+                    onPressed: () {
+                      ref.read(habitListProvider.notifier).deleteHabit(habit.id);
+                      Navigator.pop(context);
+                    },
+                    child: const Text('删除', style: TextStyle(color: Colors.red)),
+                  ),
+                ],
+              ),
+            );
+          },
+          child: Container(
+            width: 160,
+            margin: const EdgeInsets.only(right: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isCompleted ? const Color(0xFFE67E22).withValues(alpha: 0.3) : Colors.transparent,
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: isCompleted 
+                      ? const Color(0xFFE67E22).withValues(alpha: 0.1) 
+                      : Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        habit.name,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '$progress/${habit.goalCountPerDay}',
+                        style: TextStyle(
+                          color: isCompleted ? const Color(0xFFE67E22) : Colors.grey,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Icon(
+                        isCompleted ? Icons.check_circle : Icons.radio_button_unchecked,
+                        size: 18,
+                        color: isCompleted ? const Color(0xFFE67E22) : Colors.grey.withValues(alpha: 0.3),
+                      ),
+                      GestureDetector(
+                        onTap: () {
+                          ref.read(focusTimerProvider.notifier).setDuration(habit.defaultDuration ?? 25 * 60);
+                          ref.read(focusTimerProvider.notifier).setHabit(habit.id);
+                          ref.read(focusTimerProvider.notifier).start();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('已发起习惯「${habit.name}」专注计时'), duration: const Duration(seconds: 2)),
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE67E22),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 16),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+      orElse: () => const SizedBox(width: 160),
+    );
   }
 }
 
@@ -399,84 +659,86 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
       return const Center(child: Text('任务不存在'));
     }
 
-    return Container(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('编辑任务', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              IconButton(onPressed: widget.onClose, icon: const Icon(Icons.close, size: 20)),
-            ],
-          ),
-          const SizedBox(height: 32),
-          
-          const Text('任务名称', style: TextStyle(color: Colors.grey, fontSize: 13)),
-          const SizedBox(height: 8),
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.grey.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(8),
+    return SingleChildScrollView(
+      child: Container(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('编辑任务', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                IconButton(onPressed: widget.onClose, icon: const Icon(Icons.close, size: 20)),
+              ],
             ),
-            child: TextField(
-              controller: _titleController,
-              decoration: const InputDecoration(
-                border: InputBorder.none, 
-                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                hintText: '输入任务名称...',
+            const SizedBox(height: 32),
+            
+            const Text('任务名称', style: TextStyle(color: Colors.grey, fontSize: 13)),
+            const SizedBox(height: 8),
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.grey.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(8),
               ),
-              style: const TextStyle(fontSize: 14),
-              onSubmitted: (_) => widget.onSave(_titleController.text),
+              child: TextField(
+                controller: _titleController,
+                decoration: const InputDecoration(
+                  border: InputBorder.none, 
+                  contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  hintText: '输入任务名称...',
+                ),
+                style: const TextStyle(fontSize: 14),
+                onSubmitted: (_) => widget.onSave(_titleController.text),
+              ),
             ),
-          ),
-          
-          const SizedBox(height: 24),
-          const Text('优先级', style: TextStyle(color: Colors.grey, fontSize: 13)),
-          const SizedBox(height: 12),
-          _buildPrioritySelector(task),
-          
-          const SizedBox(height: 32),
-          const Text('标签 (Tagging)', style: TextStyle(color: Colors.grey, fontSize: 13)),
-          const SizedBox(height: 12),
-          _buildTagSelector(task.id),
-          
-          const SizedBox(height: 48), // 代替 Spacer，避免在 ScrollView 中崩溃
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: widget.onClose,
-                  style: OutlinedButton.styleFrom(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                    side: BorderSide(color: Colors.grey.withValues(alpha: 0.2)),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+            
+            const SizedBox(height: 24),
+            const Text('优先级', style: TextStyle(color: Colors.grey, fontSize: 13)),
+            const SizedBox(height: 12),
+            _buildPrioritySelector(task),
+            
+            const SizedBox(height: 32),
+            const Text('标签 (Tagging)', style: TextStyle(color: Colors.grey, fontSize: 13)),
+            const SizedBox(height: 12),
+            _buildTagSelector(task.id),
+            
+            const SizedBox(height: 48), // 代替 Spacer，避免在 ScrollView 中崩溃
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: widget.onClose,
+                    style: OutlinedButton.styleFrom(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                      side: BorderSide(color: Colors.grey.withValues(alpha: 0.2)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    child: const Text('取消', style: TextStyle(color: Colors.black)),
                   ),
-                  child: const Text('取消', style: TextStyle(color: Colors.black)),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () {
-                    if (_titleController.text.isNotEmpty) {
-                      widget.onSave(_titleController.text);
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE67E22),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      if (_titleController.text.isNotEmpty) {
+                        widget.onSave(_titleController.text);
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFE67E22),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    child: const Text('保存', style: TextStyle(color: Colors.white)),
                   ),
-                  child: const Text('保存', style: TextStyle(color: Colors.white)),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -563,3 +825,236 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
   }
 }
 
+
+class HabitEditPanel extends ConsumerStatefulWidget {
+  final String? habitId;
+  final VoidCallback onClose;
+  final VoidCallback onSave;
+
+  const HabitEditPanel({
+    super.key,
+    this.habitId,
+    required this.onClose,
+    required this.onSave,
+  });
+
+  @override
+  ConsumerState<HabitEditPanel> createState() => _HabitEditPanelState();
+}
+
+class _HabitEditPanelState extends ConsumerState<HabitEditPanel> {
+  late TextEditingController _nameController;
+  late TextEditingController _durationController;
+  late TextEditingController _goalController;
+  String _freqType = 'daily';
+  bool _autoHide = true;
+  bool _isSaving = false; // 新增加载状态
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.habitId != null) {
+      final habit = ref.read(habitListProvider).firstWhere((h) => h.id == widget.habitId);
+      _nameController = TextEditingController(text: habit.name);
+      _durationController = TextEditingController(text: ((habit.defaultDuration ?? 1500) / 60).round().toString());
+      _goalController = TextEditingController(text: habit.goalCountPerDay.toString());
+      _freqType = habit.frequencyType;
+      _autoHide = habit.autoHideOnDone;
+    } else {
+      _nameController = TextEditingController();
+      _durationController = TextEditingController(text: '25');
+      _goalController = TextEditingController(text: '1');
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _durationController.dispose();
+    _goalController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final title = widget.habitId == null ? '新建习惯' : '编辑习惯';
+    
+    return SingleChildScrollView(
+      child: Container(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                IconButton(onPressed: widget.onClose, icon: const Icon(Icons.close, size: 20)),
+              ],
+            ),
+            const SizedBox(height: 32),
+            
+            const Text('习惯名称', style: TextStyle(color: Colors.grey, fontSize: 13)),
+            const SizedBox(height: 8),
+            _buildTextField(_nameController, '例如：每日阅读', onSubmitted: _saveHabit),
+            
+            const SizedBox(height: 24),
+            const Text('预设专注时长 (分钟)', style: TextStyle(color: Colors.grey, fontSize: 13)),
+            const SizedBox(height: 8),
+            _buildTextField(_durationController, '25', keyboardType: TextInputType.number, onSubmitted: _saveHabit),
+            
+            const SizedBox(height: 24),
+            const Text('周期频率与目标', style: TextStyle(color: Colors.grey, fontSize: 13)),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(flex: 3, child: _buildFreqSelector()),
+                const SizedBox(width: 12),
+                Expanded(flex: 2, child: _buildTextField(_goalController, '次数', keyboardType: TextInputType.number)),
+              ],
+            ),
+            
+            const SizedBox(height: 32),
+            Row(
+              children: [
+                const Text('完成后自动隐藏', style: TextStyle(fontSize: 14)),
+                const Spacer(),
+                Switch(
+                  value: _autoHide,
+                  onChanged: (v) => setState(() => _autoHide = v),
+                  activeColor: const Color(0xFFE67E22),
+                ),
+              ],
+            ),
+            const Text('本周期目标达标后，将不在列表中显示', style: TextStyle(color: Colors.grey, fontSize: 11)),
+            
+            const SizedBox(height: 48),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: widget.onClose,
+                    style: OutlinedButton.styleFrom(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                      side: BorderSide(color: Colors.grey.withValues(alpha: 0.2)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    child: const Text('取消', style: TextStyle(color: Colors.black)),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _isSaving ? null : _saveHabit,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFE67E22),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    child: _isSaving 
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : Text(widget.habitId == null ? '创建' : '保存', style: const TextStyle(color: Colors.white)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTextField(TextEditingController controller, String hint, {TextInputType? keyboardType, VoidCallback? onSubmitted}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.grey.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: TextField(
+        controller: controller,
+        decoration: InputDecoration(
+          border: InputBorder.none, 
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          hintText: hint,
+        ),
+        style: const TextStyle(fontSize: 14),
+        keyboardType: keyboardType,
+        onSubmitted: (_) => onSubmitted?.call(),
+      ),
+    );
+  }
+
+  Widget _buildFreqSelector() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: Colors.grey.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: _freqType,
+          isExpanded: true,
+          items: const [
+            DropdownMenuItem(value: 'daily', child: Text('每天', style: TextStyle(fontSize: 14))),
+            DropdownMenuItem(value: 'weekly', child: Text('每周', style: TextStyle(fontSize: 14))),
+            DropdownMenuItem(value: 'monthly', child: Text('每月', style: TextStyle(fontSize: 14))),
+          ],
+          onChanged: (v) => setState(() => _freqType = v!),
+        ),
+      ),
+    );
+  }
+
+  void _saveHabit() async {
+    final name = _nameController.text.trim();
+    debugPrint('FocusSync: _saveHabit triggered, name: "$name"');
+    
+    if (name.isEmpty) {
+      debugPrint('FocusSync: Name is empty, showing SnackBar');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('请输入习惯名称'), duration: Duration(seconds: 1)),
+      );
+      return;
+    }
+    
+    setState(() => _isSaving = true);
+    debugPrint('FocusSync: Start saving habit...');
+    
+    try {
+      final mins = int.tryParse(_durationController.text) ?? 25;
+      final goal = int.tryParse(_goalController.text) ?? 1;
+      
+      if (widget.habitId == null) {
+        debugPrint('FocusSync: Calling addHabit...');
+        await ref.read(habitListProvider.notifier).addHabit(
+          name: name,
+          defaultDuration: mins * 60,
+          goalCountPerDay: goal,
+          frequencyType: _freqType,
+          autoHideOnDone: _autoHide,
+        );
+        debugPrint('FocusSync: addHabit finished');
+      } else {
+        // TODO: Implement updateHabit if needed
+      }
+      
+      if (mounted) {
+        debugPrint('FocusSync: Triggering onSave callback');
+        widget.onSave();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('保存失败: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
+  }
+}

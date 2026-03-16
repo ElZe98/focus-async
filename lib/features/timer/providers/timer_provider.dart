@@ -9,6 +9,7 @@ import '../../heatmap/providers/heatmap_provider.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../../../core/services/tray_notif_service.dart';
 import '../../../core/sync/sync_manager.dart';
+import 'habit_provider.dart';
 
 enum TimerState {
   idle,
@@ -28,7 +29,8 @@ class FocusTimerState {
   final DateTime? expectedEndTime; // 新增：预期的结束时刻
   final bool isRestingPhase;
   final String? currentTaskId;
-  final int completedSessionsCount; // 新增：当前周期已完成的番茄数
+  final String? currentHabitId; // 新增：当前关联的习惯 ID
+  final int completedSessionsCount;
   
   const FocusTimerState({
     required this.status,
@@ -37,8 +39,9 @@ class FocusTimerState {
     this.currentRecordId,
     this.currentStartTime,
     this.expectedEndTime,
-    this.isRestingPhase = false,
+     this.isRestingPhase = false,
     this.currentTaskId,
+    this.currentHabitId,
     this.completedSessionsCount = 0,
   });
 
@@ -51,6 +54,7 @@ class FocusTimerState {
     DateTime? expectedEndTime,
     bool? isRestingPhase,
     String? currentTaskId,
+    String? currentHabitId,
     int? completedSessionsCount,
   }) {
     return FocusTimerState(
@@ -62,6 +66,7 @@ class FocusTimerState {
       expectedEndTime: expectedEndTime ?? this.expectedEndTime,
       isRestingPhase: isRestingPhase ?? this.isRestingPhase,
       currentTaskId: currentTaskId ?? this.currentTaskId,
+      currentHabitId: currentHabitId ?? this.currentHabitId,
       completedSessionsCount: completedSessionsCount ?? this.completedSessionsCount,
     );
   }
@@ -216,6 +221,8 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> with WidgetsBindingOb
       remainingSeconds: focusSeconds,
       plannedSeconds: focusSeconds,
       isRestingPhase: false,
+      currentTaskId: null,
+      currentHabitId: null,
       completedSessionsCount: 0,
     );
     
@@ -234,6 +241,10 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> with WidgetsBindingOb
 
   void setCurrentTask(String? taskId) {
     state = state.copyWith(currentTaskId: taskId);
+  }
+
+  void setHabit(String? habitId) {
+    state = state.copyWith(currentHabitId: habitId);
   }
 
   void interrupt() async {
@@ -307,6 +318,14 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> with WidgetsBindingOb
         
         // 自动触发同步 (强制，不受 5 分钟限制)
         ref.read(syncProvider).sync(force: true);
+
+        // 核心：如果是习惯任务，自动触发打卡
+        if (previousState.currentHabitId != null) {
+          ref.read(habitListProvider.notifier).checkIn(
+            previousState.currentHabitId!,
+            associatedRecordId: previousState.currentRecordId,
+          );
+        }
       }
     }
     

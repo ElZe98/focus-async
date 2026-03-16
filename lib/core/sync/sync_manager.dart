@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import '../../features/timer/providers/task_provider.dart';
 import '../../features/timer/providers/timer_provider.dart';
+import '../../features/timer/providers/habit_provider.dart';
 import '../../features/stats/providers/stats_provider.dart';
 import '../../features/heatmap/providers/heatmap_provider.dart';
 import 'sync_status_provider.dart';
@@ -63,6 +64,8 @@ class SyncManager {
     final List<dynamic> remoteTasks = pullData['tasks'];
     final List<dynamic> remoteTags = pullData['tags'] ?? [];
     final List<dynamic> remoteTaskTags = pullData['taskTags'] ?? [];
+    final List<dynamic> remoteHabits = pullData['habits'] ?? [];
+    final List<dynamic> remoteHabitLogs = pullData['habitLogs'] ?? [];
     final String serverTime = pullData['serverTime'];
 
     if (remoteTasks.isNotEmpty || remoteTags.isNotEmpty) {
@@ -193,16 +196,67 @@ class SyncManager {
           }, conflictAlgorithm: ConflictAlgorithm.replace);
         }
       }
+
+      // 合并远程习惯 (Habits)
+      for (var habit in remoteHabits) {
+        final localHabit = await txn.query('habits', where: 'id = ?', whereArgs: [habit['id']]);
+        final remoteUpdatedAt = DateTime.parse(habit['updatedAt']).millisecondsSinceEpoch;
+        
+        bool shouldUpdate = false;
+        if (localHabit.isEmpty) {
+          shouldUpdate = true;
+        } else {
+          final localSyncStatus = localHabit.first['sync_status'];
+          final localUpdatedAt = localHabit.first['updated_at'] as int;
+          if (remoteUpdatedAt > localUpdatedAt && localSyncStatus != 'pending') {
+            shouldUpdate = true;
+          }
+        }
+
+        if (shouldUpdate) {
+          await txn.insert('habits', {
+            'id': habit['id'],
+            'name': habit['name'],
+            'color': habit['color'],
+            'icon': habit['icon'],
+            'default_duration': habit['defaultDuration'],
+            'goal_count_per_day': habit['goalCountPerDay'],
+            'frequency_type': habit['frequencyType'],
+            'frequency_value': habit['frequencyValue'],
+            'auto_hide_on_done': habit['autoHideOnDone'] ? 1 : 0,
+            'sync_status': 'synced',
+            'is_deleted': habit['isDeleted'] ? 1 : 0,
+            'created_at': DateTime.parse(habit['createdAt']).millisecondsSinceEpoch,
+            'updated_at': remoteUpdatedAt,
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
+        }
+      }
+
+      // 合并远程习惯记录 (HabitLogs)
+      for (var log in remoteHabitLogs) {
+        await txn.insert('habit_logs', {
+          'id': log['id'],
+          'habit_id': log['habitId'],
+          'completed_at': DateTime.parse(log['completedAt']).millisecondsSinceEpoch,
+          'value': log['value'],
+          'associated_record_id': log['associatedRecordId'],
+          'sync_status': 'synced',
+          'is_deleted': log['isDeleted'] ? 1 : 0,
+          'updated_at': DateTime.parse(log['updatedAt']).millisecondsSinceEpoch,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
     });
 
     final localTasks = await db.query('tasks', where: "sync_status = 'pending'");
     final localRecords = await db.query('focus_records', where: "sync_status = 'pending'");
     final localTags = await db.query('tags', where: "sync_status = 'pending'");
     final localTaskTags = await db.query('task_tags', where: "sync_status = 'pending'");
+    final localHabits = await db.query('habits', where: "sync_status = 'pending'");
+    final localHabitLogs = await db.query('habit_logs', where: "sync_status = 'pending'");
 
-    print('📤 待推送: 任务 ${localTasks.length}, 记录 ${localRecords.length}, 标签 ${localTags.length}, 关系 ${localTaskTags.length}');
+    print('📤 待推送: 任务 ${localTasks.length}, 记录 ${localRecords.length}, 习惯 ${localHabits.length}, 记录 ${localHabitLogs.length}');
 
-    if (localTasks.isNotEmpty || localRecords.isNotEmpty || localTags.isNotEmpty || localTaskTags.isNotEmpty) {
+    if (localTasks.isNotEmpty || localRecords.isNotEmpty || localTags.isNotEmpty || localTaskTags.isNotEmpty || localHabits.isNotEmpty || localHabitLogs.isNotEmpty) {
       final pushTasks = localTasks.map((t) => {
         'id': t['id'],
         'title': t['title'],
@@ -242,13 +296,40 @@ class SyncManager {
         'updatedAt': DateTime.fromMillisecondsSinceEpoch(tt['updated_at'] as int).toIso8601String(),
       }).toList();
 
-      await _apiClient.push(pushRecords, pushTasks, tags: pushTags, taskTags: pushTaskTags);
+      final pushHabits = localHabits.map((h) => {
+        'id': h['id'],
+        'name': h['name'],
+        'color': h['color'],
+        'icon': h['icon'],
+        'defaultDuration': h['default_duration'],
+        'goalCountPerDay': h['goal_count_per_day'],
+        'frequencyType': h['frequency_type'],
+        'frequencyValue': h['frequency_value'],
+        'autoHideOnDone': h['auto_hide_on_done'] == 1,
+        'isDeleted': h['is_deleted'] == 1,
+        'updatedAt': DateTime.fromMillisecondsSinceEpoch(h['updated_at'] as int).toIso8601String(),
+        'createdAt': DateTime.fromMillisecondsSinceEpoch(h['created_at'] as int).toIso8601String(),
+      }).toList();
+
+      final pushHabitLogs = localHabitLogs.map((hl) => {
+        'id': hl['id'],
+        'habitId': hl['habit_id'],
+        'completedAt': DateTime.fromMillisecondsSinceEpoch(hl['completed_at'] as int).toIso8601String(),
+        'value': hl['value'],
+        'associatedRecordId': hl['associated_record_id'],
+        'isDeleted': hl['is_deleted'] == 1,
+        'updatedAt': DateTime.fromMillisecondsSinceEpoch(hl['updated_at'] as int).toIso8601String(),
+      }).toList();
+
+      await _apiClient.push(pushRecords, pushTasks, tags: pushTags, taskTags: pushTaskTags, habits: pushHabits, habitLogs: pushHabitLogs);
 
       // 标记本地为已同步
       await db.update('focus_records', {'sync_status': 'synced'}, where: "sync_status = 'pending'");
       await db.update('tasks', {'sync_status': 'synced'}, where: "sync_status = 'pending'");
       await db.update('tags', {'sync_status': 'synced'}, where: "sync_status = 'pending'");
       await db.update('task_tags', {'sync_status': 'synced'}, where: "sync_status = 'pending'");
+      await db.update('habits', {'sync_status': 'synced'}, where: "sync_status = 'pending'");
+      await db.update('habit_logs', {'sync_status': 'synced'}, where: "sync_status = 'pending'");
     }
 
     // 3. 更新同步时间锚点
@@ -281,6 +362,9 @@ class SyncManager {
       _ref.invalidate(todayRecordsProvider);
       _ref.invalidate(heatmapDataProvider);
       _ref.invalidate(statsDataProvider);
+      _ref.invalidate(habitListProvider);
+      _ref.invalidate(todayHabitLogsProvider);
+      _ref.invalidate(visibleHabitsProvider);
     });
   }
 }

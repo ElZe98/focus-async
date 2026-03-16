@@ -59,6 +59,8 @@ class ApiClient {
     List<Map<String, dynamic>> tasks, {
     List<Map<String, dynamic>>? tags,
     List<Map<String, dynamic>>? taskTags,
+    List<Map<String, dynamic>>? habits,
+    List<Map<String, dynamic>>? habitLogs,
   }) async {
     try {
       await _dio.post('/sync/push', data: {
@@ -66,6 +68,8 @@ class ApiClient {
         'tasks': tasks,
         'tags': tags ?? [],
         'taskTags': taskTags ?? [],
+        'habits': habits ?? [],
+        'habitLogs': habitLogs ?? [],
       });
     } catch (e) {
       rethrow;
