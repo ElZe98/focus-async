@@ -1,0 +1,68 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:local_notifier/local_notifier.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'core/router/app_router.dart';
+import 'core/theme/app_theme.dart';
+import 'core/services/tray_notif_service.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Windows/macOS/Linux SQLite ffi initialization
+  if (Platform.isWindows || Platform.isLinux) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  }
+
+  // Init system notification (Desktop only)
+  if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+    await localNotifier.setup(
+      appName: 'Focus Sync',
+      shortcutPolicy: ShortcutPolicy.ignore,
+    );
+  }
+
+  runApp(
+    const ProviderScope(
+      child: FocusSyncApp(),
+    ),
+  );
+}
+
+class FocusSyncApp extends ConsumerStatefulWidget {
+  const FocusSyncApp({super.key});
+
+  @override
+  ConsumerState<FocusSyncApp> createState() => _FocusSyncAppState();
+}
+
+class _FocusSyncAppState extends ConsumerState<FocusSyncApp> {
+  @override
+  void initState() {
+    super.initState();
+    // Initialize tray on first frame (Desktop only)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+        ref.read(trayServiceProvider).init();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final router = ref.watch(appRouterProvider);
+
+    return MaterialApp.router(
+      title: 'Focus Sync',
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.lightTheme, // Force light mode for now based on user preference
+      themeMode: ThemeMode.light,
+      routerConfig: router,
+      debugShowCheckedModeBanner: false,
+    );
+  }
+}

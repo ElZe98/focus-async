@@ -1,0 +1,182 @@
+import 'package:path/path.dart';
+import 'dart:io';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+class DatabaseHelper {
+  static final DatabaseHelper instance = DatabaseHelper._init();
+  static Database? _database;
+
+  DatabaseHelper._init();
+
+  Future<Database> get database async {
+    if (_database != null) return _database!;
+    _database = await _initDB('focus_sync.db');
+    return _database!;
+  }
+
+  Future<Database> _initDB(String filePath) async {
+    if (Platform.isWindows || Platform.isLinux) {
+      // Use ffi for windows and linux
+      sqfliteFfiInit();
+      var databaseFactory = databaseFactoryFfi;
+      
+      // We'll use the current directory for desktop debug
+      final path = 'focus_sync.db';
+      return await databaseFactory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 5,
+          onCreate: _createDB,
+          onUpgrade: _onUpgrade,
+        ),
+      );
+    } else {
+      // Use default logic for Android/iOS/macOS
+      final dbPath = await getDatabasesPath();
+      final path = join(dbPath, filePath);
+
+      return await openDatabase(
+        path,
+        version: 5,
+        onCreate: _createDB,
+        onUpgrade: _onUpgrade,
+      );
+    }
+  }
+
+  Future _createDB(Database db, int version) async {
+    const idType = 'TEXT PRIMARY KEY';
+    const textType = 'TEXT NOT NULL';
+    const integerType = 'INTEGER NOT NULL';
+    const intNullableType = 'INTEGER';
+
+    // 专注记录表
+    await db.execute('''
+CREATE TABLE focus_records (
+  id $idType,
+  task_id TEXT,
+  device_id $textType,
+  platform $textType,
+  start_time $integerType,
+  end_time $intNullableType,
+  duration_planned $integerType,
+  duration_actual $intNullableType,
+  status $textType,
+  sync_status $textType DEFAULT 'pending',
+  is_deleted INTEGER NOT NULL DEFAULT 0,
+  created_at $integerType,
+  updated_at $integerType
+)
+''');
+
+    // 任务管理表
+    await db.execute('''
+CREATE TABLE tasks (
+  id $idType,
+  title $textType,
+  status $textType DEFAULT 'todo',
+  priority $integerType DEFAULT 0,
+  sync_status $textType DEFAULT 'pending',
+  is_deleted INTEGER NOT NULL DEFAULT 0,
+  created_at $integerType,
+  updated_at $integerType
+)
+''');
+
+    // 用户设置表
+    await db.execute('''
+CREATE TABLE user_settings (
+  id $idType,
+  focus_duration $integerType,
+  short_break_duration $integerType,
+  long_break_duration $integerType,
+  long_break_interval $integerType,
+  auto_start_break INTEGER NOT NULL DEFAULT 0,
+  auto_start_next_focus INTEGER NOT NULL DEFAULT 0,
+  heatmap_metric $textType DEFAULT 'count',
+  theme_mode $textType DEFAULT 'dark',
+  updated_at $integerType
+)
+''');
+
+    // 标签表
+    await db.execute('''
+CREATE TABLE tags (
+  id $idType,
+  name $textType,
+  color $textType DEFAULT '#757575',
+  sync_status $textType DEFAULT 'pending',
+  is_deleted INTEGER NOT NULL DEFAULT 0,
+  created_at $integerType,
+  updated_at $integerType
+)
+''');
+
+    // 任务标签关联表 (多对多)
+    await db.execute('''
+CREATE TABLE task_tags (
+  id $idType,
+  task_id $textType,
+  tag_id $textType,
+  sync_status $textType DEFAULT 'pending',
+  is_deleted INTEGER NOT NULL DEFAULT 0,
+  updated_at $integerType,
+  UNIQUE(task_id, tag_id)
+)
+''');
+  }
+
+  Future _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      // 专注记录表增加 task_id 和 is_deleted
+      await db.execute('ALTER TABLE focus_records ADD COLUMN task_id TEXT');
+      await db.execute('ALTER TABLE focus_records ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0');
+      
+      // 创建新的任务管理表
+      await db.execute('''
+CREATE TABLE tasks (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  status TEXT DEFAULT 'todo',
+  priority INTEGER DEFAULT 0,
+  sync_status TEXT DEFAULT 'pending',
+  is_deleted INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER,
+  updated_at INTEGER
+)
+''');
+    }
+    
+    if (oldVersion < 5) {
+      // 强制检查并创建标签相关表 (使用 IF NOT EXISTS 确保安全)
+      await db.execute('''
+CREATE TABLE IF NOT EXISTS tags (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  color TEXT DEFAULT '#757575',
+  sync_status TEXT DEFAULT 'pending',
+  is_deleted INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER,
+  updated_at INTEGER
+)
+''');
+
+      await db.execute('''
+CREATE TABLE IF NOT EXISTS task_tags (
+  id TEXT PRIMARY KEY,
+  task_id TEXT NOT NULL,
+  tag_id TEXT NOT NULL,
+  sync_status TEXT DEFAULT 'pending',
+  is_deleted INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER,
+  UNIQUE(task_id, tag_id)
+)
+''');
+    }
+  }
+
+  Future<void> close() async {
+    final db = await instance.database;
+    db.close();
+  }
+}
