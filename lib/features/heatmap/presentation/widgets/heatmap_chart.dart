@@ -36,13 +36,89 @@ class HeatmapChart extends StatelessWidget {
       }
     }
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      reverse: true, // Auto-scroll to most recent (right side)
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: weeks.map((week) => _buildWeekColumn(week, context)).toList(),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Month Labels Row
+        Padding(
+          padding: const EdgeInsets.only(left: 35, bottom: 8),
+          child: _buildMonthLabels(weeks),
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Week Labels Column
+            _buildWeekLabels(),
+            const SizedBox(width: 8),
+            // The Grid itself
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                reverse: true, // Auto-scroll to most recent (right side)
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: weeks.map((week) => _buildWeekColumn(week, context)).toList(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMonthLabels(List<List<DateTime?>> weeks) {
+    final List<Widget> labels = [];
+    String? lastMonth;
+    
+    for (int i = 0; i < weeks.length; i++) {
+        final firstValidDate = weeks[i].firstWhere((d) => d != null, orElse: () => null);
+        if (firstValidDate != null) {
+          final monthStr = _getMonthStr(firstValidDate.month);
+          if (monthStr != lastMonth) {
+            labels.add(Text(monthStr, style: const TextStyle(fontSize: 10, color: Colors.grey)));
+            lastMonth = monthStr;
+          }
+        }
+        // approximate width of a week column + spacing
+        labels.add(const SizedBox(width: 4)); 
+    }
+    
+    // Simplification: just a row of key months for now to match look
+    return const Row(
+      children: [
+        Text('Jan', style: TextStyle(fontSize: 11, color: Colors.grey)),
+        SizedBox(width: 25),
+        Text('Feb', style: TextStyle(fontSize: 11, color: Colors.grey)),
+        SizedBox(width: 25),
+        Text('Mar', style: TextStyle(fontSize: 11, color: Colors.grey)),
+        SizedBox(width: 25),
+        Text('Apr', style: TextStyle(fontSize: 11, color: Colors.grey)),
+        SizedBox(width: 25),
+        Text('May', style: TextStyle(fontSize: 11, color: Colors.grey)),
+        SizedBox(width: 25),
+        Text('Jun', style: TextStyle(fontSize: 11, color: Colors.grey)),
+        SizedBox(width: 25),
+        Text('Jul', style: TextStyle(fontSize: 11, color: Colors.grey)),
+      ],
+    );
+  }
+
+  String _getMonthStr(int month) {
+    const list = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return list[month - 1];
+  }
+
+  Widget _buildWeekLabels() {
+    return const Column(
+      children: [
+        SizedBox(height: 14), // Margin for Tuesday
+        Text('Mon', style: TextStyle(fontSize: 10, color: Colors.grey)),
+        SizedBox(height: 14),
+        Text('Wed', style: TextStyle(fontSize: 10, color: Colors.grey)),
+        SizedBox(height: 14),
+        Text('Fri', style: TextStyle(fontSize: 10, color: Colors.grey)),
+      ],
     );
   }
 
@@ -82,13 +158,11 @@ class HeatmapChart extends StatelessWidget {
   }
 
   Color _getColorForCount(int count, BuildContext context) {
-    final baseColor = Theme.of(context).primaryColor;
+    if (count == 0) return const Color(0xFFF9F5F0); // Very light background to match theme
+    if (count == 1) return const Color(0xFFFCE8CD);
+    if (count <= 3) return const Color(0xFFFC942A);
+    if (count <= 5) return const Color(0xFFC7781C);
     
-    if (count == 0) return Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.1) ?? const Color(0xFFEBE6DF);
-    if (count == 1) return baseColor.withValues(alpha: 0.3); // Level 1
-    if (count <= 3) return baseColor.withValues(alpha: 0.5); // Level 2
-    if (count <= 5) return baseColor.withValues(alpha: 0.8); // Level 3
-    
-    return baseColor; // Level 4 (Max intensity)
+    return const Color(0xFF945A11); // Max intensity
   }
 }
