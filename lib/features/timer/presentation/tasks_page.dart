@@ -209,37 +209,36 @@ class _TasksPageState extends ConsumerState<TasksPage> {
     );
   }
 
-  Widget _buildTaskCard(TaskModel task, List<TagModel> tags, bool isCompleted, AsyncValue<StatsData> statsDataAsync) {
-    final isEditing = _editingTask?.id == task.id;
-
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: isEditing ? const Color(0xFFE67E22).withValues(alpha: 0.3) : Colors.transparent),
-      ),
-      color: Colors.white,
-      child: ListTile(
-        onTap: () => setState(() => _editingTask = task),
-        contentPadding: const EdgeInsets.only(left: 12, right: 12),
-        leading: Checkbox(
-          value: isCompleted,
-          onChanged: (_) => ref.read(taskListProvider.notifier).toggleTaskStatus(task.id),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+    return InkWell(
+      onTap: () => setState(() => _editingTask = task),
+      borderRadius: BorderRadius.circular(12),
+      child: Card(
+        elevation: 0,
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: isEditing ? const Color(0xFFE67E22).withValues(alpha: 0.3) : Colors.transparent),
         ),
-        title: Text(
-          task.title,
-          style: TextStyle(
-            decoration: isCompleted ? TextDecoration.lineThrough : null,
-            color: isCompleted ? Colors.grey : null,
-            fontSize: 14,
+        color: Colors.white,
+        child: ListTile(
+          contentPadding: const EdgeInsets.only(left: 12, right: 12),
+          leading: Checkbox(
+            value: isCompleted,
+            onChanged: (_) => ref.read(taskListProvider.notifier).toggleTaskStatus(task.id),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
           ),
+          title: Text(
+            task.title,
+            style: TextStyle(
+              decoration: isCompleted ? TextDecoration.lineThrough : null,
+              color: isCompleted ? Colors.grey : null,
+              fontSize: 14,
+            ),
+          ),
+          trailing: Icon(Icons.edit_outlined, size: 18, color: Colors.grey.withValues(alpha: 0.5)),
         ),
-        trailing: Icon(Icons.edit_outlined, size: 18, color: Colors.grey.withValues(alpha: 0.5)),
       ),
     );
-  }
 
   Widget _buildEditPanel(TaskModel task) {
     final titleController = TextEditingController(text: task.title);
