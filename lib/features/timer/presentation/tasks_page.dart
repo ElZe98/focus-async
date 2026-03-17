@@ -678,22 +678,39 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
   @override
   void initState() {
     super.initState();
-    // 使用防御性查询，防止任务在打开瞬间被删除导致崩溃
+    _titleController = TextEditingController();
+    _notesController = TextEditingController();
+    _loadTaskData();
+  }
+
+  @override
+  void didUpdateWidget(TaskEditPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.taskId != widget.taskId) {
+      _loadTaskData();
+    }
+  }
+
+  void _loadTaskData() {
     final tasks = ref.read(taskListProvider);
     final taskIndex = tasks.indexWhere((t) => t.id == widget.taskId);
     
     if (taskIndex != -1) {
       final task = tasks[taskIndex];
-      _titleController = TextEditingController(text: task.title);
-      _notesController = TextEditingController(text: task.notes);
+      _titleController.text = task.title;
+      _notesController.text = task.notes ?? '';
       _startTime = task.startTime;
       _deadline = task.deadline;
     } else {
-      _titleController = TextEditingController();
-      _notesController = TextEditingController();
+      _titleController.clear();
+      _notesController.clear();
+      _startTime = null;
+      _deadline = null;
     }
-
+    
+    if (mounted) setState(() {});
   }
+
 
   @override
   void dispose() {
