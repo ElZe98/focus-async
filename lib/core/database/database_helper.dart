@@ -55,6 +55,7 @@ class DatabaseHelper {
 CREATE TABLE focus_records (
   id $idType,
   task_id TEXT,
+  habit_id TEXT, -- 新增：关联习惯
   device_id $textType,
   platform $textType,
   start_time $integerType,
@@ -76,6 +77,7 @@ CREATE TABLE tasks (
   title $textType,
   status $textType DEFAULT 'todo',
   priority $integerType DEFAULT 0,
+  notes TEXT, -- 新增：任务备注
   sync_status $textType DEFAULT 'pending',
   is_deleted INTEGER NOT NULL DEFAULT 0,
   created_at $integerType,
