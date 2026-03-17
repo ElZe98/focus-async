@@ -111,7 +111,10 @@ class SyncManager {
               'is_deleted': task['isDeleted'] ? 1 : 0,
               'created_at': DateTime.parse(task['createdAt']).millisecondsSinceEpoch,
               'updated_at': remoteUpdatedAt,
+              'start_time': task['startTime'] != null ? DateTime.parse(task['startTime']).millisecondsSinceEpoch : null,
+              'deadline': task['deadline'] != null ? DateTime.parse(task['deadline']).millisecondsSinceEpoch : null,
             },
+
             conflictAlgorithm: ConflictAlgorithm.replace,
           );
         }
@@ -268,7 +271,10 @@ class SyncManager {
         'notes': t['notes'], // 新增：推送备注
         'isDeleted': t['is_deleted'] == 1,
         'updatedAt': DateTime.fromMillisecondsSinceEpoch(t['updated_at'] as int).toIso8601String(),
+        'startTime': t['start_time'] != null ? DateTime.fromMillisecondsSinceEpoch(t['start_time'] as int).toIso8601String() : null,
+        'deadline': t['deadline'] != null ? DateTime.fromMillisecondsSinceEpoch(t['deadline'] as int).toIso8601String() : null,
       }).toList();
+
 
       final pushRecords = localRecords.map((r) => {
         'id': r['id'],

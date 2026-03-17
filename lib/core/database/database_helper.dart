@@ -29,10 +29,11 @@ class DatabaseHelper {
       final db = await databaseFactory.openDatabase(
         dbPath,
         options: OpenDatabaseOptions(
-          version: 10,
+          version: 11,
           onCreate: _createDB,
           onUpgrade: _onUpgrade,
         ),
+
       );
       
       // 防御性编程：确保关键字段在所有环境下都存在（热修复）
@@ -45,10 +46,11 @@ class DatabaseHelper {
 
       final db = await openDatabase(
         path,
-        version: 10,
+        version: 11,
         onCreate: _createDB,
         onUpgrade: _onUpgrade,
       );
+
       
       await _ensureColumnsExist(db);
       return db;
@@ -89,11 +91,14 @@ CREATE TABLE tasks (
   status $textType DEFAULT 'todo',
   priority $integerType DEFAULT 0,
   notes TEXT, -- 新增：任务备注
+  start_time $intNullableType, -- 新增：开始时间
+  deadline $intNullableType, -- 新增：截止时间
   sync_status $textType DEFAULT 'pending',
   is_deleted INTEGER NOT NULL DEFAULT 0,
   created_at $integerType,
   updated_at $integerType
 )
+
 ''');
 
     // 用户设置表
@@ -314,6 +319,18 @@ CREATE TABLE IF NOT EXISTS habit_logs (
           debugPrint('FocusSync: V10 migration warning: $e');
         }
       }
+
+      if (oldVersion < 11) {
+        // Version 11: 任务表增加开始时间和截止时间
+        try {
+          await db.execute('ALTER TABLE tasks ADD COLUMN start_time INTEGER');
+          await db.execute('ALTER TABLE tasks ADD COLUMN deadline INTEGER');
+          debugPrint('FocusSync: Database upgraded to V11 (start_time and deadline added to tasks)');
+        } catch (e) {
+          debugPrint('FocusSync: V11 migration warning: $e');
+        }
+      }
+
   }
 
   // 防御性字段审计：自动补全缺失逻辑列，根治特定平台同步/迁移失败导致的崩溃
@@ -334,6 +351,19 @@ CREATE TABLE IF NOT EXISTS habit_logs (
         await db.execute('ALTER TABLE tasks ADD COLUMN notes TEXT');
         debugPrint('FocusSync: Self-healed tasks (added notes)');
       }
+
+      // 检查 tasks 是否有 start_time/deadline
+      final bool hasStartTime = taskColumns.any((c) => c['name'] == 'start_time');
+      if (!hasStartTime) {
+        await db.execute('ALTER TABLE tasks ADD COLUMN start_time INTEGER');
+        debugPrint('FocusSync: Self-healed tasks (added start_time)');
+      }
+      final bool hasDeadline = taskColumns.any((c) => c['name'] == 'deadline');
+      if (!hasDeadline) {
+        await db.execute('ALTER TABLE tasks ADD COLUMN deadline INTEGER');
+        debugPrint('FocusSync: Self-healed tasks (added deadline)');
+      }
+
     } catch (e) {
       debugPrint('FocusSync: Self-healing error: $e');
     }

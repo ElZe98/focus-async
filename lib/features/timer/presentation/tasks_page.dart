@@ -366,11 +366,12 @@ class _TasksPageState extends ConsumerState<TasksPage> {
           child: TaskEditPanel(
             taskId: taskId,
             onClose: () => Navigator.pop(context),
-            onSave: (title, notes) {
-              ref.read(taskListProvider.notifier).updateTaskDetails(taskId, title, notes);
+            onSave: (title, notes, startTime, deadline) {
+              ref.read(taskListProvider.notifier).updateTaskDetails(taskId, title, notes, startTime: startTime, deadline: deadline);
               Navigator.pop(context);
             },
           ),
+
         ),
       ),
     );
@@ -380,11 +381,12 @@ class _TasksPageState extends ConsumerState<TasksPage> {
     return TaskEditPanel(
       taskId: task.id,
       onClose: () => setState(() => _editingTask = null),
-      onSave: (title, notes) {
-        ref.read(taskListProvider.notifier).updateTaskDetails(task.id, title, notes);
+      onSave: (title, notes, startTime, deadline) {
+        ref.read(taskListProvider.notifier).updateTaskDetails(task.id, title, notes, startTime: startTime, deadline: deadline);
         setState(() => _editingTask = null);
       },
     );
+
   }
 
   Widget _buildHabitSection(bool isWide) {
@@ -651,7 +653,7 @@ class _HabitCard extends ConsumerWidget {
 class TaskEditPanel extends ConsumerStatefulWidget {
   final String taskId;
   final VoidCallback onClose;
-  final Function(String title, String? notes) onSave;
+  final Function(String title, String? notes, DateTime? startTime, DateTime? deadline) onSave;
 
   const TaskEditPanel({
     super.key,
@@ -660,6 +662,7 @@ class TaskEditPanel extends ConsumerStatefulWidget {
     required this.onSave,
   });
 
+
   @override
   ConsumerState<TaskEditPanel> createState() => _TaskEditPanelState();
 }
@@ -667,6 +670,10 @@ class TaskEditPanel extends ConsumerStatefulWidget {
 class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
   late TextEditingController _titleController;
   late TextEditingController _notesController;
+  DateTime? _startTime;
+  DateTime? _deadline;
+
+
 
   @override
   void initState() {
@@ -679,10 +686,13 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
       final task = tasks[taskIndex];
       _titleController = TextEditingController(text: task.title);
       _notesController = TextEditingController(text: task.notes);
+      _startTime = task.startTime;
+      _deadline = task.deadline;
     } else {
       _titleController = TextEditingController();
       _notesController = TextEditingController();
     }
+
   }
 
   @override
@@ -731,9 +741,10 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
                   hintText: '输入任务名称...',
                 ),
                 style: const TextStyle(fontSize: 14),
-                onSubmitted: (_) => widget.onSave(_titleController.text, _notesController.text),
+                onSubmitted: (_) => widget.onSave(_titleController.text, _notesController.text, _startTime, _deadline),
               ),
             ),
+
             
             const SizedBox(height: 24),
             const Text('备注 (Notes)', style: TextStyle(color: Colors.grey, fontSize: 13)),
@@ -758,9 +769,18 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
             ),
             
             const SizedBox(height: 24),
-            const Text('优先级', style: TextStyle(color: Colors.grey, fontSize: 13)),
             const SizedBox(height: 12),
             _buildPrioritySelector(task),
+            
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(child: _buildTimeSelector('开始时间', _startTime, (val) => setState(() => _startTime = val))),
+                const SizedBox(width: 12),
+                Expanded(child: _buildTimeSelector('截止时间', _deadline, (val) => setState(() => _deadline = val))),
+              ],
+            ),
+
             
             const SizedBox(height: 32),
             const Text('标签 (Tagging)', style: TextStyle(color: Colors.grey, fontSize: 13)),
@@ -786,9 +806,10 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
                   child: ElevatedButton(
                     onPressed: () {
                       if (_titleController.text.isNotEmpty) {
-                        widget.onSave(_titleController.text, _notesController.text);
+                        widget.onSave(_titleController.text, _notesController.text, _startTime, _deadline);
                       }
                     },
+
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFE67E22),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -886,7 +907,57 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
       );
     });
   }
+
+  Widget _buildTimeSelector(String label, DateTime? value, Function(DateTime?) onChanged) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 13)),
+        const SizedBox(height: 8),
+        InkWell(
+          onTap: () async {
+            final date = await showDatePicker(
+              context: context,
+              initialDate: value ?? DateTime.now(),
+              firstDate: DateTime(2020),
+              lastDate: DateTime(2100),
+            );
+            if (date != null) {
+              onChanged(DateTime(date.year, date.month, date.day));
+            }
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.grey.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    value != null 
+                        ? "${value.year}/${value.month}/${value.day}" 
+                        : '未设置',
+                    style: TextStyle(fontSize: 12, color: value != null ? Colors.black : Colors.grey),
+                  ),
+                ),
+                if (value != null)
+                  GestureDetector(
+                    onTap: () => onChanged(null),
+                    child: const Icon(Icons.close, size: 14, color: Colors.grey),
+                  )
+                else
+                  const Icon(Icons.calendar_today, size: 14, color: Colors.grey),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
+
 
 
 class HabitEditPanel extends ConsumerStatefulWidget {

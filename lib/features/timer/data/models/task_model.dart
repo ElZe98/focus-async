@@ -8,6 +8,9 @@ class TaskModel {
   final bool isDeleted;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final DateTime? startTime;
+  final DateTime? deadline;
+
 
   const TaskModel({
     required this.id,
@@ -19,7 +22,10 @@ class TaskModel {
     this.isDeleted = false,
     required this.createdAt,
     required this.updatedAt,
+    this.startTime,
+    this.deadline,
   });
+
 
   Map<String, dynamic> toMap() {
     return {
@@ -32,7 +38,10 @@ class TaskModel {
       'is_deleted': isDeleted ? 1 : 0,
       'created_at': createdAt.millisecondsSinceEpoch,
       'updated_at': updatedAt.millisecondsSinceEpoch,
+      'start_time': startTime?.millisecondsSinceEpoch,
+      'deadline': deadline?.millisecondsSinceEpoch,
     };
+
   }
 
   factory TaskModel.fromMap(Map<String, dynamic> map) {
@@ -46,7 +55,10 @@ class TaskModel {
       isDeleted: _toInt(map['is_deleted']) == 1,
       createdAt: _toDateTime(map['created_at']),
       updatedAt: _toDateTime(map['updated_at']),
+      startTime: map['start_time'] != null ? _toDateTime(map['start_time']) : null,
+      deadline: map['deadline'] != null ? _toDateTime(map['deadline']) : null,
     );
+
   }
 
   static int? _toInt(dynamic value) {
@@ -78,6 +90,8 @@ class TaskModel {
     bool? isDeleted,
     DateTime? createdAt,
     DateTime? updatedAt,
+    DateTime? startTime,
+    DateTime? deadline,
   }) {
     return TaskModel(
       id: id ?? this.id,
@@ -89,6 +103,9 @@ class TaskModel {
       isDeleted: isDeleted ?? this.isDeleted,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      startTime: startTime ?? this.startTime,
+      deadline: deadline ?? this.deadline,
     );
+
   }
 }
