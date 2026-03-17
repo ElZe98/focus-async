@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_notifier/local_notifier.dart';
 import 'package:tray_manager/tray_manager.dart';
@@ -14,7 +15,7 @@ class TrayAndNotifService with TrayListener {
     // Init tray
     trayManager.addListener(this);
 
-    await trayManager.setIcon('assets/tray_icon.png');
+    await trayManager.setIcon(Platform.isWindows ? 'assets/tray_icon.ico' : 'assets/tray_icon.png');
     await trayManager.setToolTip('Focus Sync'); // 修复 Windows 乱码，设置固定提示
     await _updateMenu();
   }

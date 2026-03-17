@@ -58,7 +58,33 @@ class _FocusSyncAppState extends ConsumerState<FocusSyncApp> {
       if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
         ref.read(trayServiceProvider).init();
       }
+      _checkAutoSync();
     });
+  }
+
+  Future<void> _checkAutoSync() async {
+    final prefs = await SharedPreferences.getInstance();
+    final lastSyncStr = prefs.getString('last_sync_at');
+    
+    bool shouldSync = false;
+    if (lastSyncStr == null) {
+      shouldSync = true;
+    } else {
+      try {
+        final lastSync = DateTime.parse(lastSyncStr);
+        final diff = DateTime.now().difference(lastSync);
+        if (diff.inHours >= 1) {
+          shouldSync = true;
+        }
+      } catch (e) {
+        shouldSync = true;
+      }
+    }
+
+    if (shouldSync) {
+      debugPrint('🔄 发现上次同步时间过久或不存在，正在自动同步...');
+      ref.read(syncProvider).sync(force: true);
+    }
   }
 
   @override
