@@ -53,20 +53,39 @@ class HabitModel {
 
   factory HabitModel.fromMap(Map<String, dynamic> map) {
     return HabitModel(
-      id: map['id'],
-      name: map['name'],
-      color: map['color'] ?? '#E67E22',
-      icon: map['icon'],
-      defaultDuration: map['default_duration'],
-      goalCountPerDay: map['goal_count_per_day'] ?? 1,
-      frequencyType: map['frequency_type'] ?? 'daily',
-      frequencyValue: map['frequency_value'] ?? 1,
-      autoHideOnDone: (map['auto_hide_on_done'] ?? 0) == 1,
-      isDeleted: (map['is_deleted'] ?? 0) == 1,
-      syncStatus: map['sync_status'] ?? 'pending',
-      createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at']),
-      updatedAt: DateTime.fromMillisecondsSinceEpoch(map['updated_at']),
+      id: map['id'] as String?,
+      name: map['name'] as String,
+      color: map['color']?.toString() ?? '#E67E22',
+      icon: map['icon']?.toString(),
+      defaultDuration: _toInt(map['default_duration']),
+      goalCountPerDay: _toInt(map['goal_count_per_day']) ?? 1,
+      frequencyType: map['frequency_type']?.toString() ?? 'daily',
+      frequencyValue: _toInt(map['frequency_value']) ?? 1,
+      autoHideOnDone: _toInt(map['auto_hide_on_done']) == 1,
+      isDeleted: _toInt(map['is_deleted']) == 1,
+      syncStatus: map['sync_status']?.toString() ?? 'pending',
+      createdAt: _toDateTime(map['created_at']),
+      updatedAt: _toDateTime(map['updated_at']),
     );
+  }
+
+  static int? _toInt(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+
+  static DateTime _toDateTime(dynamic value) {
+    if (value == null) return DateTime.now();
+    if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
+    if (value is String) {
+      final parsed = DateTime.tryParse(value);
+      if (parsed != null) return parsed;
+      final intValue = int.tryParse(value);
+      if (intValue != null) return DateTime.fromMillisecondsSinceEpoch(intValue);
+    }
+    return DateTime.now();
   }
 
   HabitModel copyWith({

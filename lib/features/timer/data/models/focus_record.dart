@@ -57,16 +57,35 @@ class FocusRecord {
       habitId: map['habit_id'] as String?,
       deviceId: map['device_id'] as String,
       platform: map['platform'] as String,
-      startTime: DateTime.fromMillisecondsSinceEpoch(map['start_time'] as int),
-      endTime: map['end_time'] != null ? DateTime.fromMillisecondsSinceEpoch(map['end_time'] as int) : null,
-      durationPlanned: map['duration_planned'] as int,
-      durationActual: map['duration_actual'] as int?,
+      startTime: _toDateTime(map['start_time']),
+      endTime: map['end_time'] != null ? _toDateTime(map['end_time']) : null,
+      durationPlanned: _toInt(map['duration_planned']) ?? 0,
+      durationActual: _toInt(map['duration_actual']),
       status: map['status'] as String,
       syncStatus: map['sync_status'] as String,
-      isDeleted: (map['is_deleted'] as int? ?? 0) == 1,
-      createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
-      updatedAt: DateTime.fromMillisecondsSinceEpoch(map['updated_at'] as int),
+      isDeleted: _toInt(map['is_deleted']) == 1,
+      createdAt: _toDateTime(map['created_at']),
+      updatedAt: _toDateTime(map['updated_at']),
     );
+  }
+
+  static int? _toInt(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+
+  static DateTime _toDateTime(dynamic value) {
+    if (value == null) return DateTime.now();
+    if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
+    if (value is String) {
+      final parsed = DateTime.tryParse(value);
+      if (parsed != null) return parsed;
+      final intValue = int.tryParse(value);
+      if (intValue != null) return DateTime.fromMillisecondsSinceEpoch(intValue);
+    }
+    return DateTime.now();
   }
 
   FocusRecord copyWith({

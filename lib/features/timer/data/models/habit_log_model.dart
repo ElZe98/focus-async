@@ -34,14 +34,33 @@ class HabitLogModel {
 
   factory HabitLogModel.fromMap(Map<String, dynamic> map) {
     return HabitLogModel(
-      id: map['id'],
-      habitId: map['habit_id'],
-      completedAt: DateTime.fromMillisecondsSinceEpoch(map['completed_at']),
-      value: map['value'] ?? 1,
-      associatedRecordId: map['associated_record_id'],
-      syncStatus: map['sync_status'] ?? 'pending',
-      isDeleted: (map['is_deleted'] ?? 0) == 1,
-      updatedAt: DateTime.fromMillisecondsSinceEpoch(map['updated_at']),
+      id: map['id'] as String,
+      habitId: map['habit_id'] as String,
+      completedAt: _toDateTime(map['completed_at']),
+      value: _toInt(map['value']) ?? 1,
+      associatedRecordId: map['associated_record_id'] as String?,
+      syncStatus: map['sync_status']?.toString() ?? 'pending',
+      isDeleted: _toInt(map['is_deleted']) == 1,
+      updatedAt: _toDateTime(map['updated_at']),
     );
+  }
+
+  static int? _toInt(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+
+  static DateTime _toDateTime(dynamic value) {
+    if (value == null) return DateTime.now();
+    if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
+    if (value is String) {
+      final parsed = DateTime.tryParse(value);
+      if (parsed != null) return parsed;
+      final intValue = int.tryParse(value);
+      if (intValue != null) return DateTime.fromMillisecondsSinceEpoch(intValue);
+    }
+    return DateTime.now();
   }
 }

@@ -1,8 +1,8 @@
 import 'package:path/path.dart';
 import 'dart:io';
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:flutter/foundation.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -295,25 +295,25 @@ CREATE TABLE IF NOT EXISTS habit_logs (
 ''');
     }
 
-    if (oldVersion < 9) {
-      // Version 9: 专注记录表增加 habit_id 关联
-      try {
-        await db.execute('ALTER TABLE focus_records ADD COLUMN habit_id TEXT');
-        print('FocusSync: Database upgraded to V9 (habit_id added)');
-      } catch (e) {
-        print('FocusSync: V9 migration warning (might already exist): $e');
+      if (oldVersion < 9) {
+        // Version 9: 专注记录表增加 habit_id 关联
+        try {
+          await db.execute('ALTER TABLE focus_records ADD COLUMN habit_id TEXT');
+          debugPrint('FocusSync: Database upgraded to V9 (habit_id added)');
+        } catch (e) {
+          debugPrint('FocusSync: V9 migration warning (might already exist): $e');
+        }
       }
-    }
-
-    if (oldVersion < 10) {
-      // Version 10: 任务表增加备注功能
-      try {
-        await db.execute('ALTER TABLE tasks ADD COLUMN notes TEXT');
-        print('FocusSync: Database upgraded to V10 (notes added to tasks)');
-      } catch (e) {
-        print('FocusSync: V10 migration warning: $e');
+      
+      if (oldVersion < 10) {
+        // Version 10: 任务表增加备注功能
+        try {
+          await db.execute('ALTER TABLE tasks ADD COLUMN notes TEXT');
+          debugPrint('FocusSync: Database upgraded to V10 (notes added to tasks)');
+        } catch (e) {
+          debugPrint('FocusSync: V10 migration warning: $e');
+        }
       }
-    }
   }
 
   // 防御性字段审计：自动补全缺失逻辑列，根治特定平台同步/迁移失败导致的崩溃
@@ -324,7 +324,7 @@ CREATE TABLE IF NOT EXISTS habit_logs (
       final bool hasHabitId = columns.any((c) => c['name'] == 'habit_id');
       if (!hasHabitId) {
         await db.execute('ALTER TABLE focus_records ADD COLUMN habit_id TEXT');
-        print('FocusSync: Self-healed focus_records (added habit_id)');
+        debugPrint('FocusSync: Self-healed focus_records (added habit_id)');
       }
 
       // 检查 tasks 是否有 notes
@@ -332,10 +332,10 @@ CREATE TABLE IF NOT EXISTS habit_logs (
       final bool hasNotes = taskColumns.any((c) => c['name'] == 'notes');
       if (!hasNotes) {
         await db.execute('ALTER TABLE tasks ADD COLUMN notes TEXT');
-        print('FocusSync: Self-healed tasks (added notes)');
+        debugPrint('FocusSync: Self-healed tasks (added notes)');
       }
     } catch (e) {
-      print('FocusSync: Self-healing error: $e');
+      debugPrint('FocusSync: Self-healing error: $e');
     }
   }
 

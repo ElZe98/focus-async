@@ -40,13 +40,32 @@ class TaskModel {
       id: map['id'] as String,
       title: map['title'] as String,
       status: map['status'] as String? ?? 'todo',
-      priority: map['priority'] as int? ?? 0,
+      priority: _toInt(map['priority']) ?? 0,
       notes: map['notes']?.toString(), // 显式转换为 String?，防止一些底层驱动产生的类型偏差
       syncStatus: map['sync_status'] as String? ?? 'synced',
-      isDeleted: (map['is_deleted'] as int? ?? 0) == 1,
-      createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
-      updatedAt: DateTime.fromMillisecondsSinceEpoch(map['updated_at'] as int),
+      isDeleted: _toInt(map['is_deleted']) == 1,
+      createdAt: _toDateTime(map['created_at']),
+      updatedAt: _toDateTime(map['updated_at']),
     );
+  }
+
+  static int? _toInt(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+
+  static DateTime _toDateTime(dynamic value) {
+    if (value == null) return DateTime.now();
+    if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
+    if (value is String) {
+      final parsed = DateTime.tryParse(value);
+      if (parsed != null) return parsed;
+      final intValue = int.tryParse(value);
+      if (intValue != null) return DateTime.fromMillisecondsSinceEpoch(intValue);
+    }
+    return DateTime.now();
   }
 
   TaskModel copyWith({

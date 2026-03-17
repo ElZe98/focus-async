@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../network/api_client.dart';
 import '../database/database_helper.dart';
@@ -56,7 +57,7 @@ class SyncManager {
         }
       }
 
-      print('🔄 开始同步... 拉取起点: ${pullTimestamp ?? "创始时间"} [强制同步: $force]');
+      debugPrint('🔄 开始同步... 拉取起点: ${pullTimestamp ?? "创始时间"} [强制同步: $force]');
 
     // 1. Pull: 从云端获取更新 (LWW 安全合并)
     final pullData = await _apiClient.pull(pullTimestamp);
@@ -69,7 +70,7 @@ class SyncManager {
     final String serverTime = pullData['serverTime'];
 
     if (remoteTasks.isNotEmpty || remoteTags.isNotEmpty) {
-      print('📥 收到远程数据: 任务 ${remoteTasks.length} 条, 标签 ${remoteTags.length} 条, 关系 ${remoteTaskTags.length} 条');
+      debugPrint('📥 收到远程数据: 任务 ${remoteTasks.length} 条, 标签 ${remoteTags.length} 条, 关系 ${remoteTaskTags.length} 条');
     }
 
     await db.transaction((txn) async {
@@ -90,14 +91,14 @@ class SyncManager {
           if (remoteUpdatedAt > localUpdatedAt && localSyncStatus != 'pending') {
             shouldUpdate = true;
           } else if (localSyncStatus == 'pending') {
-            print('⚠️ 跳过远程任务: ${task['title']} (本地有未推送的修改)');
+            debugPrint('⚠️ 跳过远程任务: ${task['title']} (本地有未推送的修改)');
           } else if (remoteUpdatedAt <= localUpdatedAt) {
             // 这是正常情况，特别是我们有了 24 小时 drift 之后，会频繁拉到旧数据
           }
         }
 
         if (shouldUpdate) {
-          print('📝 更新/写入本地任务: ${task['title']} (ID: ${task['id']})');
+          debugPrint('📝 更新/写入本地任务: ${task['title']} (ID: ${task['id']})');
           await txn.insert(
             'tasks',
             {
@@ -256,9 +257,9 @@ class SyncManager {
     final localHabits = await db.query('habits', where: "sync_status = 'pending'");
     final localHabitLogs = await db.query('habit_logs', where: "sync_status = 'pending'");
 
-    print('📤 待推送: 任务 ${localTasks.length}, 记录 ${localRecords.length}, 习惯 ${localHabits.length}, 记录 ${localHabitLogs.length}');
+    debugPrint('📤 待推送: 任务 ${localTasks.length}, 记录 ${localRecords.length}, 习惯 ${localHabits.length}, 记录 ${localHabitLogs.length}');
 
-    if (localTasks.isNotEmpty || localRecords.isNotEmpty || localTags.isNotEmpty || localTaskTags.isNotEmpty || localHabits.isNotEmpty || localHabitLogs.isNotEmpty) {
+    if (localTasks.isNotEmpty || localRecords.isNotEmpty || localTasks.isNotEmpty || localTaskTags.isNotEmpty || localHabits.isNotEmpty || localHabitLogs.isNotEmpty) {
       final pushTasks = localTasks.map((t) => {
         'id': t['id'],
         'title': t['title'],
@@ -346,11 +347,11 @@ class SyncManager {
     );
 
     // 4. 重刷所有列表以同步 UI
-    print('✅ 同步完成, 重置 UI 状态... 服务器时间: $serverTime');
+    debugPrint('✅ 同步完成, 重置 UI 状态... 服务器时间: $serverTime');
     _invalidateRelevantProviders();
 
     } catch (e) {
-      print('❌ 同步过程中发生错误: $e');
+      debugPrint('❌ 同步过程中发生错误: $e');
     } finally {
       _isSyncing = false;
       _ref.read(syncStatusProvider.notifier).updateSyncStatus(isSyncing: false);

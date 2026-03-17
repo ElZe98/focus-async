@@ -671,10 +671,18 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
   @override
   void initState() {
     super.initState();
-    // Initial content setup, will be reactive later
-    final task = ref.read(taskListProvider).firstWhere((t) => t.id == widget.taskId);
-    _titleController = TextEditingController(text: task.title);
-    _notesController = TextEditingController(text: task.notes);
+    // 使用防御性查询，防止任务在打开瞬间被删除导致崩溃
+    final tasks = ref.read(taskListProvider);
+    final taskIndex = tasks.indexWhere((t) => t.id == widget.taskId);
+    
+    if (taskIndex != -1) {
+      final task = tasks[taskIndex];
+      _titleController = TextEditingController(text: task.title);
+      _notesController = TextEditingController(text: task.notes);
+    } else {
+      _titleController = TextEditingController();
+      _notesController = TextEditingController();
+    }
   }
 
   @override

@@ -53,14 +53,33 @@ class TagModel {
 
   factory TagModel.fromMap(Map<String, dynamic> map) {
     return TagModel(
-      id: map['id'],
-      name: map['name'],
-      color: map['color'] ?? '#757575',
-      syncStatus: map['sync_status'] ?? 'pending',
-      isDeleted: (map['is_deleted'] ?? 0) == 1,
-      createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
-      updatedAt: DateTime.fromMillisecondsSinceEpoch(map['updated_at'] as int),
+      id: map['id'] as String,
+      name: map['name'] as String,
+      color: map['color']?.toString() ?? '#757575',
+      syncStatus: map['sync_status']?.toString() ?? 'pending',
+      isDeleted: _toInt(map['is_deleted']) == 1,
+      createdAt: _toDateTime(map['created_at']),
+      updatedAt: _toDateTime(map['updated_at']),
     );
+  }
+
+  static int? _toInt(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+
+  static DateTime _toDateTime(dynamic value) {
+    if (value == null) return DateTime.now();
+    if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
+    if (value is String) {
+      final parsed = DateTime.tryParse(value);
+      if (parsed != null) return parsed;
+      final intValue = int.tryParse(value);
+      if (intValue != null) return DateTime.fromMillisecondsSinceEpoch(intValue);
+    }
+    return DateTime.now();
   }
 
   String toJson() => json.encode(toMap());
