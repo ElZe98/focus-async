@@ -10,6 +10,7 @@ import '../../settings/providers/settings_provider.dart';
 import '../../../core/services/tray_notif_service.dart';
 import '../../../core/sync/sync_manager.dart';
 import 'habit_provider.dart';
+import '../../../core/services/focus_mode_service.dart';
 
 enum TimerState {
   idle,
@@ -135,6 +136,9 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> with WidgetsBindingOb
       );
     }
 
+    // 开启系统级别专注模式
+    ref.read(focusModeServiceProvider).enableFocusMode();
+
     // 采用每秒对齐一次系统时间的策略，即便中间跳过几秒（后台挂起），回来也能瞬间对齐
     _ticker = Timer.periodic(const Duration(seconds: 1), (timer) {
       _tick();
@@ -197,6 +201,8 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> with WidgetsBindingOb
   void pause() {
     _ticker?.cancel();
     state = state.copyWith(status: TimerState.paused);
+    // 暂停时关闭系统级专注模式
+    ref.read(focusModeServiceProvider).disableFocusMode();
   }
 
   void reset() async {
@@ -252,6 +258,8 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> with WidgetsBindingOb
     final previousState = state;
     
     state = state.copyWith(status: TimerState.interrupted);
+    // 中断时关闭系统级专注模式
+    ref.read(focusModeServiceProvider).disableFocusMode();
     
     if (previousState.currentRecordId != null && previousState.currentStartTime != null) {
       final now = DateTime.now();
@@ -291,6 +299,8 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> with WidgetsBindingOb
     final previousState = state;
     
     state = state.copyWith(status: TimerState.completed, remainingSeconds: 0);
+    // 完成时关闭系统级专注模式 (进入休息前恢复)
+    ref.read(focusModeServiceProvider).disableFocusMode();
     
     if (previousState.currentRecordId != null && previousState.currentStartTime != null) {
       final now = DateTime.now();
