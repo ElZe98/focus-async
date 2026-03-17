@@ -1,6 +1,8 @@
 import 'package:path/path.dart';
 import 'dart:io';
+import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:path_provider/path_provider.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -20,27 +22,36 @@ class DatabaseHelper {
       sqfliteFfiInit();
       var databaseFactory = databaseFactoryFfi;
       
-      // We'll use the current directory for desktop debug
-      final path = 'focus_sync.db';
-      return await databaseFactory.openDatabase(
-        path,
+      // 使用应用程序支持目录，确保路径在所有环境下一致且可写
+      final appSupportDir = await getApplicationSupportDirectory();
+      final dbPath = join(appSupportDir.path, 'focus_sync.db');
+      
+      final db = await databaseFactory.openDatabase(
+        dbPath,
         options: OpenDatabaseOptions(
           version: 10,
           onCreate: _createDB,
           onUpgrade: _onUpgrade,
         ),
       );
+      
+      // 防御性编程：确保关键字段在所有环境下都存在（热修复）
+      await _ensureColumnsExist(db);
+      return db;
     } else {
       // Use default logic for Android/iOS/macOS
       final dbPath = await getDatabasesPath();
       final path = join(dbPath, filePath);
 
-      return await openDatabase(
+      final db = await openDatabase(
         path,
         version: 10,
         onCreate: _createDB,
         onUpgrade: _onUpgrade,
       );
+      
+      await _ensureColumnsExist(db);
+      return db;
     }
   }
 
@@ -302,6 +313,29 @@ CREATE TABLE IF NOT EXISTS habit_logs (
       } catch (e) {
         print('FocusSync: V10 migration warning: $e');
       }
+    }
+  }
+
+  // 防御性字段审计：自动补全缺失逻辑列，根治特定平台同步/迁移失败导致的崩溃
+  Future<void> _ensureColumnsExist(Database db) async {
+    try {
+      // 检查 focus_records 是否有 habit_id
+      final List<Map<String, dynamic>> columns = await db.rawQuery('PRAGMA table_info(focus_records)');
+      final bool hasHabitId = columns.any((c) => c['name'] == 'habit_id');
+      if (!hasHabitId) {
+        await db.execute('ALTER TABLE focus_records ADD COLUMN habit_id TEXT');
+        print('FocusSync: Self-healed focus_records (added habit_id)');
+      }
+
+      // 检查 tasks 是否有 notes
+      final List<Map<String, dynamic>> taskColumns = await db.rawQuery('PRAGMA table_info(tasks)');
+      final bool hasNotes = taskColumns.any((c) => c['name'] == 'notes');
+      if (!hasNotes) {
+        await db.execute('ALTER TABLE tasks ADD COLUMN notes TEXT');
+        print('FocusSync: Self-healed tasks (added notes)');
+      }
+    } catch (e) {
+      print('FocusSync: Self-healing error: $e');
     }
   }
 

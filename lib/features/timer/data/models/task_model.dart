@@ -41,7 +41,7 @@ class TaskModel {
       title: map['title'] as String,
       status: map['status'] as String? ?? 'todo',
       priority: map['priority'] as int? ?? 0,
-      notes: map['notes'] as String?,
+      notes: map['notes']?.toString(), // 显式转换为 String?，防止一些底层驱动产生的类型偏差
       syncStatus: map['sync_status'] as String? ?? 'synced',
       isDeleted: (map['is_deleted'] as int? ?? 0) == 1,
       createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
