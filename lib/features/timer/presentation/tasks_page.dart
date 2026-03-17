@@ -379,6 +379,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
 
   Widget _buildEditPanel(TaskModel task) {
     return TaskEditPanel(
+      key: ValueKey(task.id),
       taskId: task.id,
       onClose: () => setState(() => _editingTask = null),
       onSave: (title, notes, startTime, deadline) {
@@ -386,7 +387,6 @@ class _TasksPageState extends ConsumerState<TasksPage> {
         setState(() => _editingTask = null);
       },
     );
-
   }
 
   Widget _buildHabitSection(bool isWide) {
