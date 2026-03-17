@@ -92,6 +92,8 @@ class TaskModel {
     DateTime? updatedAt,
     DateTime? startTime,
     DateTime? deadline,
+    bool clearStartTime = false,
+    bool clearDeadline = false,
   }) {
     return TaskModel(
       id: id ?? this.id,
@@ -103,9 +105,8 @@ class TaskModel {
       isDeleted: isDeleted ?? this.isDeleted,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      startTime: startTime ?? this.startTime,
-      deadline: deadline ?? this.deadline,
+      startTime: clearStartTime ? null : (startTime ?? this.startTime),
+      deadline: clearDeadline ? null : (deadline ?? this.deadline),
     );
-
   }
 }

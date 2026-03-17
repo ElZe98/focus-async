@@ -262,7 +262,7 @@ class SyncManager {
 
     debugPrint('📤 待推送: 任务 ${localTasks.length}, 记录 ${localRecords.length}, 习惯 ${localHabits.length}, 记录 ${localHabitLogs.length}');
 
-    if (localTasks.isNotEmpty || localRecords.isNotEmpty || localTasks.isNotEmpty || localTaskTags.isNotEmpty || localHabits.isNotEmpty || localHabitLogs.isNotEmpty) {
+    if (localTasks.isNotEmpty || localRecords.isNotEmpty || localTags.isNotEmpty || localTaskTags.isNotEmpty || localHabits.isNotEmpty || localHabitLogs.isNotEmpty) {
       final pushTasks = localTasks.map((t) => {
         'id': t['id'],
         'title': t['title'],
