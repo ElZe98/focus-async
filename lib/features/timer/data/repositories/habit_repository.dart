@@ -129,4 +129,18 @@ class HabitRepository {
     );
     return maps.map((map) => HabitLogModel.fromMap(map)).toList();
   }
+
+  Future<void> deleteHabitLog(String logId) async {
+    final db = await _dbHelper.database;
+    await db.update(
+      'habit_logs',
+      {
+        'is_deleted': 1,
+        'sync_status': 'pending',
+        'updated_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      where: 'id = ?',
+      whereArgs: [logId],
+    );
+  }
 }

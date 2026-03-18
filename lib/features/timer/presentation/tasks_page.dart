@@ -2036,7 +2036,7 @@ class HabitHistoryPanel extends ConsumerWidget {
           const SizedBox(height: 24),
           Expanded(
             child: logsAsync.when(
-              data: (logs) => _buildBody(context, habit, logs),
+              data: (logs) => _buildBody(context, ref, habit, logs),
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Center(child: Text('加载失败: $e')),
             ),
@@ -2048,6 +2048,7 @@ class HabitHistoryPanel extends ConsumerWidget {
 
   Widget _buildBody(
     BuildContext context,
+    WidgetRef ref,
     HabitModel habit,
     List<HabitLogModel> logs,
   ) {
@@ -2078,7 +2079,7 @@ class HabitHistoryPanel extends ConsumerWidget {
               physics: const NeverScrollableScrollPhysics(),
               itemCount: logs.length,
               separatorBuilder: (context, index) => const Divider(height: 1),
-              itemBuilder: (context, index) => _buildLogItem(logs[index]),
+              itemBuilder: (context, index) => _buildLogItem(context, ref, logs[index], habit),
             ),
         ],
       ),
@@ -2131,7 +2132,7 @@ class HabitHistoryPanel extends ConsumerWidget {
     );
   }
 
-  Widget _buildLogItem(HabitLogModel log) {
+  Widget _buildLogItem(BuildContext context, WidgetRef ref, HabitLogModel log, HabitModel habit) {
     final timeStr =
         "${log.completedAt.year}-${log.completedAt.month.toString().padLeft(2, '0')}-${log.completedAt.day.toString().padLeft(2, '0')} ${log.completedAt.hour.toString().padLeft(2, '0')}:${log.completedAt.minute.toString().padLeft(2, '0')}";
     return Padding(
@@ -2171,9 +2172,44 @@ class HabitHistoryPanel extends ConsumerWidget {
               ),
             ],
           ),
-          const Text(
-            '+1',
-            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                '+1',
+                style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green),
+              ),
+              const SizedBox(width: 16),
+              IconButton(
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                icon: const Icon(Icons.delete_outline, color: Colors.grey, size: 20),
+                onPressed: () {
+                  showDialog(
+                    context: context,
+                    builder: (BuildContext dContext) {
+                      return AlertDialog(
+                        title: const Text('彻底删除'),
+                        content: const Text('确定要删除这条打卡记录吗？此操作将同步至云端。'),
+                        actions: [
+                          TextButton(
+                            child: const Text('取消'),
+                            onPressed: () => Navigator.of(dContext).pop(),
+                          ),
+                          TextButton(
+                            child: const Text('删除', style: TextStyle(color: Colors.red)),
+                            onPressed: () {
+                              ref.read(habitListProvider.notifier).deleteLog(habit.id, log.id);
+                              Navigator.of(dContext).pop();
+                            },
+                          ),
+                        ],
+                      );
+                    },
+                  );
+                },
+              ),
+            ],
           ),
         ],
       ),

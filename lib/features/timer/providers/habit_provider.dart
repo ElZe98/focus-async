@@ -83,6 +83,16 @@ class HabitListNotifier extends Notifier<List<HabitModel>> {
     // Invalidate logs related providers
     ref.invalidate(habitLogsProvider(habitId));
     ref.invalidate(todayHabitLogsProvider);
+    ref.invalidate(habitCycleProgressProvider);
+    ref.read(syncProvider).sync(force: true);
+  }
+
+  Future<void> deleteLog(String habitId, String logId) async {
+    await _repository.deleteHabitLog(logId);
+    // Invalidate logs related providers
+    ref.invalidate(habitLogsProvider(habitId));
+    ref.invalidate(todayHabitLogsProvider);
+    ref.invalidate(habitCycleProgressProvider);
     ref.read(syncProvider).sync(force: true);
   }
 }

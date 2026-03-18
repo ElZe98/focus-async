@@ -122,28 +122,45 @@ class SyncManager {
 
       // 合并远程记录
       for (var record in remoteRecords) {
-        await txn.insert(
-          'focus_records',
-          {
-            'id': record['id'],
-            'task_id': record['taskId'],
-            'habit_id': record['habitId'], // 新增：同步关联习惯
-            'device_id': record['deviceId'],
-            'platform': record['platform'],
-            'start_time': DateTime.parse(record['startTime']).millisecondsSinceEpoch,
-            'end_time': record['endTime'] != null 
-                ? DateTime.parse(record['endTime']).millisecondsSinceEpoch 
-                : null,
-            'duration_planned': record['durationPlanned'],
-            'duration_actual': record['durationActual'],
-            'status': record['status'],
-            'sync_status': 'synced',
-            'is_deleted': record['isDeleted'] ? 1 : 0,
-            'created_at': DateTime.parse(record['createdAt']).millisecondsSinceEpoch,
-            'updated_at': DateTime.parse(record['updatedAt']).millisecondsSinceEpoch,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        final localRecord = await txn.query('focus_records', where: 'id = ?', whereArgs: [record['id']]);
+        final remoteUpdatedAt = DateTime.parse(record['updatedAt']).millisecondsSinceEpoch;
+
+        bool shouldUpdate = false;
+        if (localRecord.isEmpty) {
+          shouldUpdate = true;
+        } else {
+          final localSyncStatus = localRecord.first['sync_status'];
+          final localUpdatedAt = localRecord.first['updated_at'] as int;
+
+          if (remoteUpdatedAt > localUpdatedAt && localSyncStatus != 'pending') {
+            shouldUpdate = true;
+          }
+        }
+
+        if (shouldUpdate) {
+          await txn.insert(
+            'focus_records',
+            {
+              'id': record['id'],
+              'task_id': record['taskId'],
+              'habit_id': record['habitId'],
+              'device_id': record['deviceId'],
+              'platform': record['platform'],
+              'start_time': DateTime.parse(record['startTime']).millisecondsSinceEpoch,
+              'end_time': record['endTime'] != null 
+                  ? DateTime.parse(record['endTime']).millisecondsSinceEpoch 
+                  : null,
+              'duration_planned': record['durationPlanned'],
+              'duration_actual': record['durationActual'],
+              'status': record['status'],
+              'sync_status': 'synced',
+              'is_deleted': record['isDeleted'] ? 1 : 0,
+              'created_at': DateTime.parse(record['createdAt']).millisecondsSinceEpoch,
+              'updated_at': remoteUpdatedAt,
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
       }
 
       // 合并远程标签 (Tags)
@@ -240,16 +257,33 @@ class SyncManager {
 
       // 合并远程习惯记录 (HabitLogs)
       for (var log in remoteHabitLogs) {
-        await txn.insert('habit_logs', {
-          'id': log['id'],
-          'habit_id': log['habitId'],
-          'completed_at': DateTime.parse(log['completedAt']).millisecondsSinceEpoch,
-          'value': log['value'],
-          'associated_record_id': log['associatedRecordId'],
-          'sync_status': 'synced',
-          'is_deleted': log['isDeleted'] ? 1 : 0,
-          'updated_at': DateTime.parse(log['updatedAt']).millisecondsSinceEpoch,
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
+        final localLog = await txn.query('habit_logs', where: 'id = ?', whereArgs: [log['id']]);
+        final remoteUpdatedAt = DateTime.parse(log['updatedAt']).millisecondsSinceEpoch;
+
+        bool shouldUpdate = false;
+        if (localLog.isEmpty) {
+          shouldUpdate = true;
+        } else {
+          final localSyncStatus = localLog.first['sync_status'];
+          final localUpdatedAt = localLog.first['updated_at'] as int;
+
+          if (remoteUpdatedAt > localUpdatedAt && localSyncStatus != 'pending') {
+            shouldUpdate = true;
+          }
+        }
+
+        if (shouldUpdate) {
+          await txn.insert('habit_logs', {
+            'id': log['id'],
+            'habit_id': log['habitId'],
+            'completed_at': DateTime.parse(log['completedAt']).millisecondsSinceEpoch,
+            'value': log['value'],
+            'associated_record_id': log['associatedRecordId'],
+            'sync_status': 'synced',
+            'is_deleted': log['isDeleted'] ? 1 : 0,
+            'updated_at': remoteUpdatedAt,
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
+        }
       }
     });
 
@@ -376,6 +410,7 @@ class SyncManager {
       _ref.invalidate(habitListProvider);
       _ref.invalidate(todayHabitLogsProvider);
       _ref.invalidate(visibleHabitsProvider);
+      _ref.invalidate(habitCycleProgressProvider);
     });
   }
 }
