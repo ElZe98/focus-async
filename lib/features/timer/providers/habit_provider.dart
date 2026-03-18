@@ -132,21 +132,5 @@ final habitCycleProgressProvider = FutureProvider.family<int, HabitModel>((ref, 
 });
 
 final visibleHabitsProvider = FutureProvider<List<HabitModel>>((ref) async {
-  final allHabits = ref.watch(habitListProvider);
-  final visibleList = <HabitModel>[];
-  
-  for (final habit in allHabits) {
-    if (!habit.autoHideOnDone) {
-      visibleList.add(habit);
-      continue;
-    }
-    
-    // 异步检查进度
-    final progress = await ref.watch(habitCycleProgressProvider(habit).future);
-    if (progress < habit.goalCountPerDay) {
-      visibleList.add(habit);
-    }
-  }
-  
-  return visibleList;
+  return ref.watch(habitListProvider);
 });

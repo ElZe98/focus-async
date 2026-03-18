@@ -792,37 +792,38 @@ class _HabitCard extends ConsumerWidget {
                                 ? const Color(0xFFE67E22)
                                 : Colors.grey.withValues(alpha: 0.3),
                           ),
-                          GestureDetector(
-                            onTap: () {
-                              ref
-                                  .read(focusTimerProvider.notifier)
-                                  .setDuration(
-                                    habit.defaultDuration ?? 25 * 60,
-                                  );
-                              ref
-                                  .read(focusTimerProvider.notifier)
-                                  .setHabit(habit.id);
-                              ref.read(focusTimerProvider.notifier).start();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('已发起习惯「${habit.name}」专注计时'),
-                                  duration: const Duration(seconds: 2),
+                          if (!isCompleted)
+                            GestureDetector(
+                              onTap: () {
+                                ref
+                                    .read(focusTimerProvider.notifier)
+                                    .setDuration(
+                                      habit.defaultDuration ?? 25 * 60,
+                                    );
+                                ref
+                                    .read(focusTimerProvider.notifier)
+                                    .setHabit(habit.id);
+                                ref.read(focusTimerProvider.notifier).start();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('已发起习惯「${habit.name}」专注计时'),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE67E22),
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE67E22),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Icon(
-                                Icons.play_arrow_rounded,
-                                color: Colors.white,
-                                size: 16,
+                                child: const Icon(
+                                  Icons.play_arrow_rounded,
+                                  color: Colors.white,
+                                  size: 16,
+                                ),
                               ),
                             ),
-                          ),
                         ],
                       ),
                     ],
