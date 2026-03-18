@@ -63,6 +63,31 @@ class HabitRepository {
     );
   }
 
+  Future<List<HabitModel>> getDeletedHabits() async {
+    final db = await _dbHelper.database;
+    final maps = await db.query(
+      'habits',
+      where: 'is_deleted = 1',
+      orderBy: 'updated_at DESC',
+    );
+    return maps.map((map) => HabitModel.fromMap(map)).toList();
+  }
+
+  Future<void> restoreHabit(String id) async {
+    final db = await _dbHelper.database;
+    await db.update(
+      'habits',
+      {
+        'is_deleted': 0,
+        'sync_status': 'pending',
+        'updated_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+
   // --- Habit Logs ---
 
   Future<List<HabitLogModel>> getHabitLogs(String habitId) async {

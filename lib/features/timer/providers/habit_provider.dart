@@ -64,6 +64,13 @@ class HabitListNotifier extends Notifier<List<HabitModel>> {
     ref.read(syncProvider).sync(force: true);
   }
 
+  Future<void> restoreHabit(String id) async {
+    await _repository.restoreHabit(id);
+    await _loadHabits();
+    ref.read(syncProvider).sync(force: true);
+  }
+
+
   Future<void> checkIn(String habitId, {String? associatedRecordId, int value = 1}) async {
     final log = HabitLogModel(
       id: const Uuid().v4(),
@@ -80,10 +87,16 @@ class HabitListNotifier extends Notifier<List<HabitModel>> {
   }
 }
 
+final deletedHabitsProvider = FutureProvider<List<HabitModel>>((ref) async {
+  final repo = ref.watch(habitRepositoryProvider);
+  return await repo.getDeletedHabits();
+});
+
 final habitLogsProvider = FutureProvider.family<List<HabitLogModel>, String>((ref, habitId) async {
   final repo = ref.watch(habitRepositoryProvider);
   return await repo.getHabitLogs(habitId);
 });
+
 
 final todayHabitLogsProvider = FutureProvider<List<HabitLogModel>>((ref) async {
   final repo = ref.watch(habitRepositoryProvider);

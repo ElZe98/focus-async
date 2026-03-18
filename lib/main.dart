@@ -25,7 +25,8 @@ void main() async {
   // Init desktop services
   if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
     await localNotifier.setup(
-      appName: 'Focus Sync',
+      appName: 'Rythmo',
+
       shortcutPolicy: ShortcutPolicy.ignore,
     );
     
@@ -94,7 +95,8 @@ class _FocusSyncAppState extends ConsumerState<FocusSyncApp> {
     final router = ref.watch(appRouterProvider);
 
     return MaterialApp.router(
-      title: 'Focus Sync',
+      title: 'Rythmo',
+
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.lightTheme, // Force light mode for now based on user preference
       themeMode: ThemeMode.light,

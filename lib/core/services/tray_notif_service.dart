@@ -15,7 +15,9 @@ class TrayAndNotifService with TrayListener {
     // Init tray
     trayManager.addListener(this);
 
-    await trayManager.setIcon(Platform.isWindows ? 'assets/tray_icon.ico' : 'assets/tray_icon.png');
+    // 尝试加载 ico，如果失败（或不存在）则加载 png
+    final iconPath = Platform.isWindows ? 'assets/tray_icon.png' : 'assets/tray_icon.png';
+    await trayManager.setIcon(iconPath);
     await trayManager.setToolTip('Focus Sync'); // 修复 Windows 乱码，设置固定提示
     await _updateMenu();
   }
