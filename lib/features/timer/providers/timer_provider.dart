@@ -304,6 +304,11 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> with WidgetsBindingOb
     
     if (previousState.currentRecordId != null && previousState.currentStartTime != null) {
       final now = DateTime.now();
+      
+      // 核心修复: 如果预期结束时间存在且早于当前系统时间（挂在后台过了很久才唤醒），则使用预期的结束时间
+      final actualEndTime = previousState.expectedEndTime != null && previousState.expectedEndTime!.isBefore(now)
+          ? previousState.expectedEndTime! 
+          : now;
 
       // Only record if planned duration is at least 1 minute
       if (previousState.plannedSeconds >= 60) {
@@ -314,13 +319,13 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> with WidgetsBindingOb
           deviceId: 'local_device',
           platform: Platform.operatingSystem,
           startTime: previousState.currentStartTime!,
-          endTime: now,
+          endTime: actualEndTime,
           durationPlanned: previousState.plannedSeconds,
           durationActual: previousState.plannedSeconds,
           status: 'completed',
           syncStatus: 'pending',
           createdAt: previousState.currentStartTime!,
-          updatedAt: now,
+          updatedAt: now, // updateAt 必须永远是写入数据的时刻
         );
         
         await ref.read(recordRepositoryProvider).insertRecord(recordToSave);
@@ -331,11 +336,12 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> with WidgetsBindingOb
         // 自动触发同步 (强制，不受 5 分钟限制)
         ref.read(syncProvider).sync(force: true);
 
-        // 核心：如果是习惯任务，自动触发打卡
+        // 核心：如果是习惯任务，自动触发打卡。并且传入 actualEndTime 作为真正的完成时间，防止习惯记录算到第二天
         if (previousState.currentHabitId != null) {
           ref.read(habitListProvider.notifier).checkIn(
             previousState.currentHabitId!,
             associatedRecordId: previousState.currentRecordId,
+            completedAt: actualEndTime,
           );
         }
       }

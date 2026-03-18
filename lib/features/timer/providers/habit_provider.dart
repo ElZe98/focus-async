@@ -71,11 +71,11 @@ class HabitListNotifier extends Notifier<List<HabitModel>> {
   }
 
 
-  Future<void> checkIn(String habitId, {String? associatedRecordId, int value = 1}) async {
+  Future<void> checkIn(String habitId, {String? associatedRecordId, int value = 1, DateTime? completedAt}) async {
     final log = HabitLogModel(
       id: const Uuid().v4(),
       habitId: habitId,
-      completedAt: DateTime.now(),
+      completedAt: completedAt ?? DateTime.now(),
       value: value,
       associatedRecordId: associatedRecordId,
     );

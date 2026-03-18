@@ -50,8 +50,8 @@ class SyncManager {
       if (force && lastSyncAt != null) {
         try {
           final lastDate = DateTime.parse(lastSyncAt);
-          // 往前多拉 24 小时，重复数据会由 sqlite 的 replace 自动合并
-          pullTimestamp = lastDate.subtract(const Duration(hours: 24)).toIso8601String();
+          // 为了防止本地被服务器剥夺的“Z”导致错位，转换为 UTC 字符串进行匹配拉取
+          pullTimestamp = lastDate.subtract(const Duration(hours: 24)).toUtc().toIso8601String();
         } catch (_) {
           pullTimestamp = null;
         }
@@ -270,9 +270,9 @@ class SyncManager {
         'priority': t['priority'],
         'notes': t['notes'], // 新增：推送备注
         'isDeleted': t['is_deleted'] == 1,
-        'updatedAt': DateTime.fromMillisecondsSinceEpoch(t['updated_at'] as int).toIso8601String(),
-        'startTime': t['start_time'] != null ? DateTime.fromMillisecondsSinceEpoch(t['start_time'] as int).toIso8601String() : null,
-        'deadline': t['deadline'] != null ? DateTime.fromMillisecondsSinceEpoch(t['deadline'] as int).toIso8601String() : null,
+        'updatedAt': DateTime.fromMillisecondsSinceEpoch(t['updated_at'] as int, isUtc: true).toIso8601String(),
+        'startTime': t['start_time'] != null ? DateTime.fromMillisecondsSinceEpoch(t['start_time'] as int, isUtc: true).toIso8601String() : null,
+        'deadline': t['deadline'] != null ? DateTime.fromMillisecondsSinceEpoch(t['deadline'] as int, isUtc: true).toIso8601String() : null,
       }).toList();
 
 
@@ -282,13 +282,13 @@ class SyncManager {
         'habitId': r['habit_id'], // 新增：推送关联习惯
         'deviceId': r['device_id'],
         'platform': r['platform'],
-        'startTime': DateTime.fromMillisecondsSinceEpoch(r['start_time'] as int).toIso8601String(),
-        'endTime': r['end_time'] != null ? DateTime.fromMillisecondsSinceEpoch(r['end_time'] as int).toIso8601String() : null,
+        'startTime': DateTime.fromMillisecondsSinceEpoch(r['start_time'] as int, isUtc: true).toIso8601String(),
+        'endTime': r['end_time'] != null ? DateTime.fromMillisecondsSinceEpoch(r['end_time'] as int, isUtc: true).toIso8601String() : null,
         'durationPlanned': r['duration_planned'],
         'durationActual': r['duration_actual'],
         'status': r['status'],
         'isDeleted': r['is_deleted'] == 1,
-        'updatedAt': DateTime.fromMillisecondsSinceEpoch(r['updated_at'] as int).toIso8601String(),
+        'updatedAt': DateTime.fromMillisecondsSinceEpoch(r['updated_at'] as int, isUtc: true).toIso8601String(),
       }).toList();
 
       final pushTags = localTags.map((t) => {
@@ -296,7 +296,7 @@ class SyncManager {
         'name': t['name'],
         'color': t['color'],
         'isDeleted': t['is_deleted'] == 1,
-        'updatedAt': DateTime.fromMillisecondsSinceEpoch(t['updated_at'] as int).toIso8601String(),
+        'updatedAt': DateTime.fromMillisecondsSinceEpoch(t['updated_at'] as int, isUtc: true).toIso8601String(),
       }).toList();
 
       final pushTaskTags = localTaskTags.map((tt) => {
@@ -304,7 +304,7 @@ class SyncManager {
         'taskId': tt['task_id'],
         'tagId': tt['tag_id'],
         'isDeleted': tt['is_deleted'] == 1,
-        'updatedAt': DateTime.fromMillisecondsSinceEpoch(tt['updated_at'] as int).toIso8601String(),
+        'updatedAt': DateTime.fromMillisecondsSinceEpoch(tt['updated_at'] as int, isUtc: true).toIso8601String(),
       }).toList();
 
       final pushHabits = localHabits.map((h) => {
@@ -318,18 +318,18 @@ class SyncManager {
         'frequencyValue': h['frequency_value'],
         'autoHideOnDone': h['auto_hide_on_done'] == 1,
         'isDeleted': h['is_deleted'] == 1,
-        'updatedAt': DateTime.fromMillisecondsSinceEpoch(h['updated_at'] as int).toIso8601String(),
-        'createdAt': DateTime.fromMillisecondsSinceEpoch(h['created_at'] as int).toIso8601String(),
+        'updatedAt': DateTime.fromMillisecondsSinceEpoch(h['updated_at'] as int, isUtc: true).toIso8601String(),
+        'createdAt': DateTime.fromMillisecondsSinceEpoch(h['created_at'] as int, isUtc: true).toIso8601String(),
       }).toList();
 
       final pushHabitLogs = localHabitLogs.map((hl) => {
         'id': hl['id'],
         'habitId': hl['habit_id'],
-        'completedAt': DateTime.fromMillisecondsSinceEpoch(hl['completed_at'] as int).toIso8601String(),
+        'completedAt': DateTime.fromMillisecondsSinceEpoch(hl['completed_at'] as int, isUtc: true).toIso8601String(),
         'value': hl['value'],
         'associatedRecordId': hl['associated_record_id'],
         'isDeleted': hl['is_deleted'] == 1,
-        'updatedAt': DateTime.fromMillisecondsSinceEpoch(hl['updated_at'] as int).toIso8601String(),
+        'updatedAt': DateTime.fromMillisecondsSinceEpoch(hl['updated_at'] as int, isUtc: true).toIso8601String(),
       }).toList();
 
       await _apiClient.push(pushRecords, pushTasks, tags: pushTags, taskTags: pushTaskTags, habits: pushHabits, habitLogs: pushHabitLogs);
