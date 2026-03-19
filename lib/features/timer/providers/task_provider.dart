@@ -73,6 +73,8 @@ class TaskListNotifier extends Notifier<List<TaskModel>> {
         notes: newNotes,
         startTime: startTime,
         deadline: deadline,
+        clearStartTime: startTime == null,
+        clearDeadline: deadline == null,
       ));
       await refresh();
       ref.read(syncProvider).sync(force: true);

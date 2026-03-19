@@ -425,6 +425,22 @@ class _TasksPageState extends ConsumerState<TasksPage> {
               fontSize: 14,
             ),
           ),
+          subtitle: task.deadline != null
+              ? Text(
+                  '截止: ${task.deadline!.year}/${task.deadline!.month.toString().padLeft(2, '0')}/${task.deadline!.day.toString().padLeft(2, '0')}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: !isCompleted &&
+                            task.deadline!.isBefore(DateTime(
+                              DateTime.now().year,
+                              DateTime.now().month,
+                              DateTime.now().day,
+                            ))
+                        ? Colors.red
+                        : Colors.grey,
+                  ),
+                )
+              : null,
         ),
       ),
     );
