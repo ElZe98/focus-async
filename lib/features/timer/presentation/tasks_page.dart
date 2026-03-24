@@ -973,9 +973,41 @@ class _TaskEditPanelState extends ConsumerState<TaskEditPanel> {
                   '编辑任务',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
-                IconButton(
-                  onPressed: widget.onClose,
-                  icon: const Icon(Icons.close, size: 20),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: const Text('删除任务'),
+                            content: const Text('确定要删除该任务吗？此操作无法撤销。'),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context),
+                                child: const Text('取消'),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  ref.read(taskListProvider.notifier).softDeleteTask(widget.taskId);
+                                  Navigator.pop(context); // Close dialog
+                                  widget.onClose(); // Close edit panel
+                                },
+                                child: const Text('删除', style: TextStyle(color: Colors.red)),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
+                      tooltip: '删除任务',
+                    ),
+                    IconButton(
+                      onPressed: widget.onClose,
+                      icon: const Icon(Icons.close, size: 20),
+                    ),
+                  ],
                 ),
               ],
             ),
