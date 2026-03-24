@@ -227,8 +227,8 @@ class FocusTimerNotifier extends Notifier<FocusTimerState> with WidgetsBindingOb
       remainingSeconds: focusSeconds,
       plannedSeconds: focusSeconds,
       isRestingPhase: false,
-      currentTaskId: null,
-      currentHabitId: null,
+      currentTaskId: state.currentTaskId, // 保留当前任务选择
+      currentHabitId: state.currentHabitId, // 保留当前习惯选择
       completedSessionsCount: 0,
     );
     
